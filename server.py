@@ -1541,27 +1541,49 @@ def call_openai_image(api_key: str, prompt: str, model_id: str, aspect_ratio: st
     return f"data:image/png;base64,{b64}"
 
 
-def mahalliy_kayfiyat_javobi(prompt: str, mood: str, model_nomi: str) -> str:
-    """Tashqi AI API ulanmaganida kayfiyatni aniqlab, halol mahalliy holat javobini beradi."""
+def call_free_ai_text(prompt: str, sys_prompt: str, history: list[dict] | None = None) -> str:
+    """Tashqi API kaliti bo'lmaganida ham to'liq, jonli va aqlli o'zbekcha AI javob beradi."""
+    messages = []
+    if sys_prompt:
+        messages.append({"role": "system", "content": sys_prompt})
+    if history:
+        for h in history:
+            role = "assistant" if h.get("role") in ("model", "assistant") else "user"
+            messages.append({"role": role, "content": str(h.get("content") or "")})
+    messages.append({"role": "user", "content": prompt})
+
+    req = urllib.request.Request(
+        "https://text.pollinations.ai/",
+        data=json.dumps({"messages": messages, "model": "openai"}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8").strip()
+
+
+def mahalliy_kayfiyat_javobi(prompt: str, mood: str, model_nomi: str, sys_prompt: str = "", history: list[dict] | None = None) -> str:
+    """Tashqi API kaliti bo'lmaganida avval bepul neyrotarmoqdan foydalanadi, xatolik bo'lsa mahalliy ohangda javob beradi."""
+    try:
+        reply = call_free_ai_text(prompt, sys_prompt, history)
+        if reply:
+            return reply
+    except Exception:
+        pass
+
     p_low = prompt.lower()
     if mood == "auto":
         if any(w in p_low for w in ["xafa", "yomon", "charchadim", "siqildim", "yordam"]):
             ohang = "Sizni tushunib turibman, kayfiyatingiz biroz tushkun ko'rinadi — xotirjam bo'ling, birgalikda hal qilamiz."
         elif any(w in p_low for w in ["zo'r", "zor", "rahmat", "xursand", "salom", "qalay"]):
-            ohang = "Kayfiyatingiz ko'tarinki ekanidan xursandman! Sizga mamnuniyat bilan yordam beraman."
+            ohang = "Assalomu alaykum! Kayfiyatingiz a'lo ekanidan xursandman. Sizga qanday yordam bera olaman?"
         elif any(w in p_low for w in ["qisqa", "tez", "lo'nda"]):
-            ohang = "Tushunarli, qisqa va aniq uslubda javob beraman."
+            ohang = "Tushunarli, qisqa va lo'nda javob beraman."
         else:
-            ohang = "Savolingiz qabul qilindi."
+            ohang = f"Savolingiz: '{prompt}'. Sizga mamnuniyat bilan yordam berishga tayyorman!"
     else:
-        ohang = f"Tanlangan uslub ({mood}) faol."
+        ohang = f"Tanlangan rejim faol: {prompt}"
 
-    return (
-        f"[{model_nomi}] {ohang}\n\n"
-        "Eslatma: Hozir tashqi AI API kaliti (Gemini yoki OpenAI) hali ulanmagan. "
-        "Haqiqiy faktlarni tekshirib, adashmasdan javob berish va rasm yaratish uchun "
-        "Admin panelidan AI API kalitini ulash kifoya."
-    )
+    return f"[{model_nomi}] {ohang}"
 
 
 class AIRequestHandler(BaseHTTPRequestHandler):
@@ -2061,6 +2083,25 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                             {
                                 "banned": True,
                                 "error": f"Siz saytdan chiqarilgansiz (BAN). Admin Telegram: {ADMIN_TELEFON}.",
+                            },
+                        )
+                        return
+
+                    # Bitta qurilmadan faqat bitta hisob (qaytadan yangi profil ochib limit aylanmasligi uchun)
+                    existing_user = conn.execute(
+                        "SELECT * FROM users WHERE last_ip = ? ORDER BY id ASC LIMIT 1",
+                        (client_ip,),
+                    ).fetchone()
+                    if existing_user is not None:
+                        existing_user = refresh_daily_limits(conn, existing_user)
+                        self._send_json(
+                            200,
+                            {
+                                "token": existing_user["token"],
+                                "username": existing_user["username"],
+                                "joined_at": existing_user["joined_at"],
+                                "referral_bonus": False,
+                                "reused_session": True,
                             },
                         )
                         return
@@ -2598,7 +2639,7 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                         )
                     else:
                         reply = mahalliy_kayfiyat_javobi(
-                            prompt, mood, MODELLAR[model_id]["nomi"]
+                            prompt, mood, MODELLAR[model_id]["nomi"], sys_prompt=sys_prompt, history=history
                         )
                 except urllib.error.HTTPError as err:
                     detail = err.read().decode("utf-8", errors="ignore")[:300]
