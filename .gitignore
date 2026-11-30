@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+nova_data.db
+.env
+desktop.ini
+novastrike_folder.ico

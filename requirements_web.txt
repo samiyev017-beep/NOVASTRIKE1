@@ -1,0 +1,3 @@
+# Bulut server uchun yengil multimedia va PDF kutubxonalari
+pillow>=10.0.0
+pypdf>=4.0.0
