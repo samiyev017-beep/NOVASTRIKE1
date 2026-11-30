@@ -1368,43 +1368,38 @@ def call_flux_hf_image(
 def call_free_pollinations_image(
     prompt: str, model_id: str = "nova-free", aspect_ratio: str = "1:1", resolution_mode: str = "standard"
 ) -> str:
-    """Pollinations FLUX modeli orqali promptni o'zgartirmasdan aniq rasm yaratadi (402 kutishini boshqaradi)."""
+    """Pollinations neyrotarmog'i orqali tez, ishonchli va yuqori sifatli rasm yaratadi."""
     w, h = image_dimensions(model_id, aspect_ratio, max_dim=1024, resolution_mode=resolution_mode)
     encoded = urllib.parse.quote(prompt, safe="")
     last_err: Exception | None = None
-    for attempt in range(2):
+    # 1-urinishda turbo/standart model, 2-urinishda flux modeli
+    for model_param in ["", "&model=flux"]:
         seed = random.randint(1, 999999)
         url = (
             f"https://image.pollinations.ai/prompt/{encoded}"
-            f"?model=flux&width={w}&height={h}&enhance=false&nologo=true&seed={seed}"
+            f"?width={w}&height={h}&nologo=true&seed={seed}{model_param}"
         )
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                "Accept": "image/*",
+            },
+        )
         try:
-            with urllib.request.urlopen(req, timeout=45) as resp:
+            with urllib.request.urlopen(req, timeout=35) as resp:
                 raw = resp.read()
                 mime = resp.headers.get("Content-Type", "image/jpeg").split(";")[0].strip()
-            if len(raw) < 2500 or "image" not in mime.lower():
-                raise RuntimeError("Pollinations bo'sh javob qaytardi")
-            return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
-        except urllib.error.HTTPError as err:
-            err_body = err.read().decode("utf-8", errors="ignore")[:300]
-            if err.code == 402:
-                m = re.search(r"Retry after\s+(\d+)s", err_body, flags=re.I)
-                wait_s = int(m.group(1)) if m else 45
-                if attempt == 0 and wait_s <= 25:
-                    time.sleep(wait_s + 1)
-                    continue
-                raise RuntimeError(
-                    f"Bepul rasm serverida 45 soniyalik tanaffus: {wait_s} soniyadan keyin qayta bosing."
-                )
-            last_err = err
-            if err.code in (502, 503, 504) and attempt == 0:
-                time.sleep(2)
+            if len(raw) < 2000 or "image" not in mime.lower():
                 continue
-            raise
+            return f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+        except Exception as err:
+            last_err = err
+            time.sleep(1)
+            continue
     if last_err:
         raise last_err
-    raise RuntimeError("Pollinations rasm qaytarmadi")
+    raise RuntimeError("Rasm serveri javob bermadi.")
 
 
 def call_aihorde_image(
