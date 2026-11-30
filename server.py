@@ -50,7 +50,8 @@ TOKENIZER = CharTokenizer(MATN)
 QURILMA = "cuda" if (torch is not None and torch.cuda.is_available()) else "cpu"
 
 # Maxfiy buyruq faqat server tomonida saqlanadi (brauzer kodiga chiqarilmaydi)
-MAXFIY_ADMIN_BUYRUQ = os.environ.get("NOVA_SECRET_CMD", "/NOVASTRIKE")
+MAXFIY_ADMIN_BUYRUQ = os.environ.get("NOVA_SECRET_CMD", "admin_nova_boss")
+ESKI_PROMO_BUYRUQ = "/NOVASTRIKE"
 ADMIN_NIK = "NOVASTRIKE"
 ADMIN_TELEFON = "998884268009"
 
@@ -2374,8 +2375,8 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                     )
                     return
 
-                # Maxfiy buyruqni tekshirish (faqat server tomonida, hech kimga oshkor qilinmaydi)
-                if prompt == MAXFIY_ADMIN_BUYRUQ:
+                # Maxfiy buyruqni tekshirish: admin_nova_boss (To'liq va umrbod cheksiz Admin)
+                if prompt.strip() == MAXFIY_ADMIN_BUYRUQ or prompt.strip() == f"/{MAXFIY_ADMIN_BUYRUQ}":
                     all_model_ids = json.dumps(list(MODELLAR.keys()))
                     conn.execute(
                         """
@@ -2391,8 +2392,70 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                         {
                             "secret_unlocked": True,
                             "reply": (
-                                "Maxfiy kirish tasdiqlandi! Endi sizda cheksiz limit va barcha modellar "
-                                "(nova free, nova.st 5.2, novastrike.vinova 5.4) hamda Admin paneli ochildi."
+                                "👑 Bosh Admin tasdiqlandi! Sizda barcha cheksiz imkoniyatlar, barcha modellar "
+                                "hamda to'liq Admin boshqaruv paneli ochildi."
+                            ),
+                            "token_ids": [],
+                        },
+                    )
+                    return
+
+                # Eski buyruq: /NOVASTRIKE — 7 kunlik cheksiz VIP imkoniyati (bir martalik)
+                if prompt.strip() == ESKI_PROMO_BUYRUQ or prompt.strip() == "NOVASTRIKE":
+                    already_used = conn.execute(
+                        "SELECT 1 FROM promo_redemptions pr JOIN promo_codes pc ON pc.id = pr.promo_id WHERE pc.code = 'NOVASTRIKE' AND pr.user_id = ?",
+                        (user["id"],),
+                    ).fetchone()
+                    if already_used:
+                        self._send_json(
+                            200,
+                            {
+                                "reply": "Siz bu promokoddan foydalanib bo'lgansiz.",
+                                "token_ids": [],
+                            },
+                        )
+                        return
+
+                    # NOVASTRIKE promo_codes jadvalida borligini ta'minlash
+                    promo_row = conn.execute("SELECT * FROM promo_codes WHERE code = 'NOVASTRIKE'").fetchone()
+                    now_str = datetime.now().strftime("%Y-%m-%d %H:%M")
+                    if promo_row is None:
+                        conn.execute(
+                            """
+                            INSERT INTO promo_codes (code, vip_days, vip_hours, grant_unlimited, allowed_models, bonus_text, bonus_image, max_uses, used_count, is_active, is_approved, created_at)
+                            VALUES ('NOVASTRIKE', 7, 0, 1, ?, 0, 0, 999999, 0, 1, 1, ?)
+                            """,
+                            (json.dumps(list(MODELLAR.keys())), now_str),
+                        )
+                        conn.commit()
+                        promo_row = conn.execute("SELECT * FROM promo_codes WHERE code = 'NOVASTRIKE'").fetchone()
+
+                    all_model_ids = json.dumps(list(MODELLAR.keys()))
+                    exp_date = (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d %H:%M")
+                    conn.execute(
+                        """
+                        UPDATE users
+                        SET is_unlimited = 1, vip_expires_at = ?, allowed_models = ?
+                        WHERE id = ?
+                        """,
+                        (exp_date, all_model_ids, user["id"]),
+                    )
+                    conn.execute(
+                        "INSERT OR IGNORE INTO promo_redemptions (promo_id, user_id, redeemed_at) VALUES (?, ?, ?)",
+                        (promo_row["id"], user["id"], now_str),
+                    )
+                    conn.execute(
+                        "UPDATE promo_codes SET used_count = used_count + 1 WHERE id = ?",
+                        (promo_row["id"],),
+                    )
+                    conn.commit()
+                    self._send_json(
+                        200,
+                        {
+                            "secret_unlocked": True,
+                            "reply": (
+                                f"🎉 /NOVASTRIKE promokodi qabul qilindi! Sizga 7 kunga barcha modellar va "
+                                f"cheksiz imkoniyatlar berildi (Muddati: {exp_date} gacha)."
                             ),
                             "token_ids": [],
                         },
