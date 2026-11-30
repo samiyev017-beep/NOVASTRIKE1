@@ -1,0 +1,25 @@
+Sun'iy intellekt — bu inson aqliga xos vazifalarni bajara oladigan kompyuter tizimlarini yaratish sohasi.
+Til modellari matnni o'qib, keyingi so'z yoki belgini bashorat qilish orqali o'rganadi.
+Har bir katta til modeli kichik g'oyalardan va oddiy matematik amallardan boshlanadi.
+
+O'zbek tili boy va go'zal til. Unda minglab maqollar, hikoyalar va ilmiy asarlar yozilgan.
+Kitob o'qish inson tafakkurini kengaytiradi, xotirani mustahkamlaydi va yangi g'oyalar beradi.
+Bilim olish hech qachon kech emas. Sabr va mehnat bilan har qanday murakkab mavzuni tushunish mumkin.
+
+Bugun biz noldan kichik GPT modelini yozamiz. Avval matnni belgilarga ajratamiz.
+Har bir belgi o'ziga xos raqamga ega bo'ladi. Kompyuter matnni emas, aynan shu raqamlarni tushunadi.
+Keyin neyron tarmoq bu raqamlar orasidagi bog'liqlikni va ketma-ketlik qonuniyatlarini topadi.
+
+Dasturlashda muvaffaqiyat siri — amaliyotdir. Kod yozish, xatolarni ko'rish va ularni tuzatish orqali tajriba ortadi.
+Python tili soddaligi va tushunarliligi bilan ajralib turadi. PyTorch esa neyron tarmoqlarni qurishni osonlashtiradi.
+
+Savol: Sun'iy intellekt qanday o'rganadi?
+Javob: U ko'plab misollarni ko'rib chiqadi, xato qiladi va har safar xatosini kamaytirishga harakat qiladi.
+
+Savol: Nega kichik modeldan boshlaymiz?
+Javob: Kichik model tez ishlaydi va har bir qismini oson tekshirish mumkin.
+
+Toshkent bahorda juda chiroyli bo'ladi. Daraxtlar gullaydi, havo iliq va musaffo bo'ladi.
+Tog'lar etagida salqin shabada esadi, daryolar esa tiniq suvini olib oqadi.
+Mehnat qilgan odam albatta natijaga erishadi. Har kuni oz-ozdan o'rganish katta yutuqlarga olib keladi!
+Salom, do'stim! Bugun birgalikda yangi narsalarni o'rganamiz.
