@@ -422,11 +422,19 @@ def check_forbidden_words(conn: sqlite3.Connection, user: sqlite3.Row, text: str
     return True, 400, f"⚠️ Ogohlantirish ({new_warn}/2): Taqiqlangan so'z ishlatildi. Qaytarilsa avtomatik BAN beriladi!"
 
 
-def user_by_token(conn: sqlite3.Connection, token: str | None) -> sqlite3.Row | None:
+def user_by_token(conn: sqlite3.Connection, token: str | None, client_ip: str = "") -> sqlite3.Row | None:
     if not token:
+        if client_ip and client_ip not in ("127.0.0.1", "::1"):
+            row = conn.execute("SELECT * FROM users WHERE last_ip = ? ORDER BY id DESC LIMIT 1", (client_ip,)).fetchone()
+            if row:
+                return refresh_daily_limits(conn, row)
         return None
     row = conn.execute("SELECT * FROM users WHERE token = ?", (token,)).fetchone()
     if row is None:
+        if client_ip and client_ip not in ("127.0.0.1", "::1"):
+            row = conn.execute("SELECT * FROM users WHERE last_ip = ? ORDER BY id DESC LIMIT 1", (client_ip,)).fetchone()
+            if row:
+                return refresh_daily_limits(conn, row)
         return None
     return refresh_daily_limits(conn, row)
 
@@ -1688,8 +1696,8 @@ class AIRequestHandler(BaseHTTPRequestHandler):
         if self.path == "/api/state":
             with _db() as conn:
                 settings = get_settings(conn)
-                current = user_by_token(conn, self._session_token())
                 client_ip = self._client_ip()
+                current = user_by_token(conn, self._session_token(), client_ip=client_ip)
                 if current and client_ip and current["last_ip"] != client_ip:
                     conn.execute("UPDATE users SET last_ip = ? WHERE id = ?", (client_ip, current["id"]))
                     conn.commit()

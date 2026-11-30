@@ -1637,6 +1637,11 @@
     async function loadState(loadExtras = false) {
       try {
         appState = await apiFetch("/api/state");
+        // Agar server boshqa token qaytarsa yoki yangilansa saqlaymiz
+        if (appState?.current_user?.token && appState.current_user.token !== sessionToken) {
+          sessionToken = appState.current_user.token;
+          localStorage.setItem(TOKEN_KEY, sessionToken);
+        }
         renderState();
         if (loadExtras && appState?.current_user && !appState.current_user.is_banned) {
           loadConversations();
