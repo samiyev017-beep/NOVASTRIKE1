@@ -1772,7 +1772,8 @@ class AIRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self) -> None:
-        if self.path in ("/", "/index.html"):
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path in ("/", "/index.html", "/novastrikeai"):
             html_bytes = (LOYIHA_PAPKA / "index.html").read_bytes()
             self.send_response(200)
             self._send_cors_headers()
@@ -1782,7 +1783,34 @@ class AIRequestHandler(BaseHTTPRequestHandler):
             self.wfile.write(html_bytes)
             return
 
-        clean_path = self.path.split("?", 1)[0]
+        if clean_path == "/robots.txt":
+            host = self.headers.get("Host", "novastrike1.onrender.com")
+            proto = "https" if "onrender.com" in host or self.headers.get("X-Forwarded-Proto") == "https" else "http"
+            robots = f"User-agent: *\nAllow: /\nSitemap: {proto}://{host}/sitemap.xml\n".encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(robots)))
+            self.end_headers()
+            self.wfile.write(robots)
+            return
+
+        if clean_path == "/sitemap.xml":
+            host = self.headers.get("Host", "novastrike1.onrender.com")
+            proto = "https" if "onrender.com" in host or self.headers.get("X-Forwarded-Proto") == "https" else "http"
+            xml = (
+                '<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                f'  <url><loc>{proto}://{host}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>\n'
+                f'  <url><loc>{proto}://{host}/novastrikeai</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>\n'
+                '</urlset>\n'
+            ).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(xml)))
+            self.end_headers()
+            self.wfile.write(xml)
+            return
+
         asset_map = {
             "/sung_jin_woo_bg.jpg": ("sung_jin_woo_bg.jpg", "image/jpeg"),
             "/novastrike_logo.jpg": ("novastrike_logo.jpg", "image/jpeg"),
