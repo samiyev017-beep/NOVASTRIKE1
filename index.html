@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NOVASTRIKE AI — O'zbek Tilidagi Sun'iy Intellekt va 1080p Rasm Studiyasi</title>
-  <meta name="description" content="NOVASTRIKE AI — o'zbek tilida aqlli suhbat, Jonli Kod Sandbox, Avatar Anime stilizatsiya, PDF/DOCX/CSV tahlili va 1080p AI rasm yaratish platformasi." />
-  <meta name="keywords" content="NOVASTRIKE AI, sun'iy intellekt o'zbekcha, AI rasm yaratish, anime generator, CSV tahlil" />
+  <title>NOVASTRIKE AI</title>
+  <meta name="description" content="NOVASTRIKE AI — o'zbek tilida aqlli AI suhbat va chat ichida rasm yaratish platformasi." />
+  <meta name="keywords" content="NOVASTRIKE AI, sun'iy intellekt o'zbekcha, AI chat, rasm yaratish" />
   <meta name="robots" content="index, follow" />
-  <meta property="og:title" content="NOVASTRIKE AI — Sun'iy Intellekt Studiyasi" />
-  <meta property="og:description" content="O'zbek tilidagi aqlli AI yordamchi va 1080p anime/rasm yaratish studiyasi." />
+  <meta property="og:title" content="NOVASTRIKE AI" />
+  <meta property="og:description" content="O'zbek tilidagi aqlli AI yordamchi — suhbat va rasm yaratish bitta oynada." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="novastrike_logo.jpg" />
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
@@ -681,12 +681,33 @@
       .composer-row { gap: 6px; }
       .composer-btn { padding: 0 13px; font-size: 0.8rem; }
     }
+
+    /* ChatGPT-uslubidagi qo'shimcha stillar */
+    .new-chat-hero-btn {
+      width: 100%; padding: 10px 13px; border-radius: 11px; border: 1px solid var(--border-strong);
+      background: linear-gradient(135deg, var(--cyan-soft), var(--violet-soft));
+      color: var(--text-main); font-size: 0.85rem; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; transition: 0.18s;
+    }
+    .new-chat-hero-btn:hover { filter: brightness(1.12); transform: translateY(-1px); box-shadow: var(--accent-glow); }
+    .sidebar-history-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .sidebar-history-card .conv-list { max-height: none; flex: 1; }
+    .chat-gen-img-card {
+      margin-top: 8px; display: flex; flex-direction: column; gap: 8px;
+      background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: 13px; padding: 10px;
+      max-width: 440px;
+    }
+    .chat-gen-img-card img { width: 100%; max-height: 460px; object-fit: contain; border-radius: 9px; display: block; }
+    .chat-gen-img-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 0.72rem; color: var(--text-muted);
+    }
   </style>
 </head>
 <body>
   <div class="drawer-backdrop" id="drawer-backdrop"></div>
 
-  <!-- Chap yon panel -->
+  <!-- Chap yon panel (ChatGPT uslubi) -->
   <aside class="sidebar" id="sidebar">
     <div class="brand">
       <div class="brand-left">
@@ -695,38 +716,34 @@
         </div>
         <div>
           <div class="brand-title">NOVASTRIKE AI</div>
-          <div class="brand-sub">Shadow Monarch 4.0</div>
+          <div class="brand-sub">Shadow Monarch</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:6px;">
-        <span class="admin-tag" title="Platforma Admini">Admin: <span id="admin-nick">NOVASTRIKE</span></span>
-        <button class="sidebar-close-btn" id="sidebar-close-btn" type="button" aria-label="Menyuni yopish">✕</button>
-      </div>
+      <button class="sidebar-close-btn" id="sidebar-close-btn" type="button" aria-label="Menyuni yopish">✕</button>
     </div>
 
-    <!-- Admin Telegram aloqa bloki -->
-    <div class="contact-card">
-      <div class="contact-phone">
-        <strong id="admin-phone-display">998884268009</strong>
-        <a class="tg-link" id="tg-link" href="https://t.me/+998884268009" target="_blank" rel="noopener">Telegram lichka</a>
-      </div>
-      <div class="contact-desc">
-        Admin bilan gaplashmoqchi bo'lsangiz telefon nomeri: <strong>998884268009</strong> — Telegram ga shu nomerni kiritib adminning Telegram lichkasiga yozsangiz bo'ladi.
-      </div>
-    </div>
+    <button class="new-chat-hero-btn" id="new-chat-btn" type="button">
+      <span>✏️ Yangi chat</span>
+      <span style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);">Ctrl+Shift+O</span>
+    </button>
 
-    <!-- Foydalanuvchi, Streak, Nishonlar va Limitlar -->
-    <div class="card">
+    <!-- Suhbatlar Tarixi -->
+    <div class="card sidebar-history-card">
       <div class="card-head">
-        <span>Sizning Profilingiz</span>
-        <span class="limit-badge" id="user-plan-badge">Limitli</span>
+        <span>Suhbatlar Tarixi</span>
       </div>
+      <input class="conv-search" id="conv-search" type="search" placeholder="Chat qidirish (Ctrl+K)..." />
+      <div class="conv-list" id="conv-list">
+        <div class="conv-item"><span class="conv-title" style="color:var(--text-muted);">Hozircha chat yo'q</span></div>
+      </div>
+    </div>
+
+    <!-- Foydalanuvchi Profili (pastki qism) -->
+    <div class="card">
       <div class="user-row">
         <span class="user-name" id="me-name">Mehmon</span>
-        <span class="total-pill" id="me-streak" style="background:var(--amber-soft); color:var(--amber);">🔥 1 kun</span>
+        <span class="limit-badge" id="user-plan-badge">Bepul</span>
       </div>
-      <div style="font-size:0.69rem; color:var(--text-dim); margin-bottom:6px;" id="me-joined">—</div>
-      <div class="badges-row" id="my-badges-bar"></div>
       <div class="limits-grid">
         <div class="mini-box">
           <span>Bugungi matn</span>
@@ -737,41 +754,8 @@
           <strong id="me-img-limit">0 / 2</strong>
         </div>
       </div>
-      <div class="side-btn-grid">
-        <button class="tg-link" id="vip-open-btn" type="button" style="padding:7px 8px; text-align:center; background:var(--amber-soft); color:var(--amber);">💎 VIP / Reyting</button>
-        <button class="tg-link" id="settings-open-btn" type="button" style="padding:7px 8px; text-align:center;">⚙️ Sozlamalar</button>
-      </div>
+      <button class="tg-link" id="settings-open-btn" type="button" style="width:100%; padding:8px 10px; text-align:center;">⚙️ Sozlamalar va Aloqa</button>
       <button class="admin-open-btn" id="admin-open-btn" type="button">🛡️ Admin Boshqaruvi (Ruxsatlar &amp; API)</button>
-    </div>
-
-    <!-- Suhbatlar Tarixi (Papkalar + Qidiruv + Pin) -->
-    <div class="card">
-      <div class="card-head">
-        <span>Suhbatlar Tarixi</span>
-        <button class="tg-link" id="new-chat-btn" type="button">+ Yangi chat</button>
-      </div>
-      <div class="folder-tabs" id="folder-filter-bar">
-        <button class="folder-chip active" data-folder="all" type="button">Barchasi</button>
-        <button class="folder-chip" data-folder="umumiy" type="button">Umumiy</button>
-        <button class="folder-chip" data-folder="ish" type="button">Ish</button>
-        <button class="folder-chip" data-folder="oqish" type="button">O'qish</button>
-        <button class="folder-chip" data-folder="kod" type="button">Kod</button>
-      </div>
-      <input class="conv-search" id="conv-search" type="search" placeholder="Chat qidirish (Ctrl+K)..." />
-      <div class="conv-list" id="conv-list">
-        <div class="conv-item"><span class="conv-title" style="color:var(--text-muted);">Hozircha chat yo'q</span></div>
-      </div>
-    </div>
-
-    <!-- Saytga qo'shilganlar va umumiy son -->
-    <div class="card">
-      <div class="card-head">
-        <span>Saytga Qo'shilganlar</span>
-        <span class="total-pill" id="total-users-pill">Obshiy: 0 ta</span>
-      </div>
-      <div class="members-list" id="members-list">
-        <div class="member-item"><span class="member-name">Yuklanmoqda...</span></div>
-      </div>
     </div>
 
     <div class="status-foot">
@@ -789,16 +773,22 @@
           <img class="nova-logo-img" src="novastrike_logo.jpg" alt="NOVASTRIKE" style="width:22px; height:22px; border-radius:6px; object-fit:cover; border:1px solid var(--border-strong);" />
           <strong style="font-size:0.94rem;">NOVASTRIKE AI</strong>
         </div>
-        <div style="display:flex; gap:5px;">
-          <button class="mobile-icon-btn" id="mobile-vip-btn" type="button" style="color:var(--amber);">🏆</button>
-          <button class="mobile-icon-btn" id="mobile-settings-btn" type="button" style="color:var(--cyan);">⚙️</button>
-        </div>
+        <button class="mobile-icon-btn" id="mobile-settings-btn" type="button" style="color:var(--cyan);">⚙️</button>
       </div>
 
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="chat" type="button">💬 AI Suhbat</button>
-        <button class="tab-btn" data-tab="image" type="button">🎨 1080p Studiya</button>
-        <button class="tab-btn" data-tab="tools" type="button">📊 CSV Tahlil</button>
+      <div class="models-bar" id="models-bar">
+        <button class="model-btn active" data-id="nova-free" type="button">
+          <span>nova free</span>
+          <span class="model-tier-tag">Bepul</span>
+        </button>
+        <button class="model-btn locked" data-id="nova-st-5.2" type="button">
+          <span>nova.st 5.2</span>
+          <span class="model-tier-tag">🔒 Pro</span>
+        </button>
+        <button class="model-btn locked" data-id="novastrike-vinova-5.4" type="button">
+          <span>novastrike.vinova 5.4</span>
+          <span class="model-tier-tag">🔒 Flagman</span>
+        </button>
       </div>
 
       <div class="topbar-right">
@@ -807,84 +797,40 @@
           <button class="theme-btn" data-theme="light" type="button" title="Yorug' tema">☀️</button>
           <button class="theme-btn" data-theme="neon" type="button" title="Neon tema">⚡</button>
         </div>
-        <div class="models-bar" id="models-bar">
-          <button class="model-btn active" data-id="nova-free" type="button">
-            <span>nova free</span>
-            <span class="model-tier-tag">Bepul</span>
-          </button>
-          <button class="model-btn locked" data-id="nova-st-5.2" type="button">
-            <span>nova.st 5.2</span>
-            <span class="model-tier-tag">🔒 Pulli</span>
-          </button>
-          <button class="model-btn locked" data-id="novastrike-vinova-5.4" type="button">
-            <span>novastrike.vinova 5.4</span>
-            <span class="model-tier-tag">🔒 Flagman</span>
-          </button>
-        </div>
       </div>
     </header>
 
     <div class="site-banner" id="site-banner"></div>
-    <div class="streak-toast" id="streak-toast"></div>
     <div class="ban-banner" id="ban-banner">
       🚫 Siz Admin tomonidan bloklangansiz (BAN). Qayta ochish uchun Admin Telegram: <strong>998884268009</strong>
     </div>
 
-    <!-- 1-TAB: AI Suhbat -->
+    <!-- Asosiy AI Suhbat Oynasi -->
     <section class="tab-view active" id="tab-chat">
       <div class="active-chat-bar" id="active-chat-bar">
         <span id="active-chat-title" style="font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Faol suhbat</span>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <select id="active-chat-folder" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); border-radius:7px; padding:3px 7px; font-size:0.75rem;">
-            <option value="umumiy">📁 Umumiy</option>
-            <option value="ish">💼 Ish</option>
-            <option value="oqish">📚 O'qish</option>
-            <option value="kod">💻 Kod</option>
-          </select>
-          <button class="tg-link" id="export-chat-btn" type="button">⬇️ .md yuklash</button>
-        </div>
+        <button class="tg-link" id="export-chat-btn" type="button">⬇️ .md yuklash</button>
       </div>
 
       <div class="chat-scroll" id="chat-messages">
-        <div class="hero-card" id="chat-hero">
-          <div style="display:flex; align-items:center; gap:12px; margin-bottom:8px; flex-wrap:wrap;">
-            <img class="nova-logo-img" src="novastrike_logo.jpg" alt="NOVASTRIKE" style="width:48px; height:48px; border-radius:12px; object-fit:cover; border:1px solid var(--border-strong); box-shadow:var(--accent-glow); flex-shrink:0;" />
-            <div>
-              <div class="solo-pill" style="margin-bottom:4px;">⚡ TIZIM // NOVASTRIKE SHADOW MONARCH</div>
-              <h1 style="margin-bottom:0;">NOVASTRIKE AI — Shadow Monarch Studiya</h1>
-            </div>
-          </div>
-          <p>
-            Endi <strong>NOVASTRIKE</strong> rasmiy dizayni, Jonli Kod Sandbox, Matematik formulalar, Maxfiy Chat, PDF/Word/Rasm/URL tahlili va suhbat papkalari sizning xizmatingizda!
+        <div class="hero-card" id="chat-hero" style="text-align:center; padding:26px 22px;">
+          <img class="nova-logo-img" src="novastrike_logo.jpg" alt="NOVASTRIKE" style="width:68px; height:68px; border-radius:18px; object-fit:cover; border:1px solid var(--border-strong); box-shadow:var(--accent-glow); margin:0 auto 12px; display:block;" />
+          <h1 style="font-size:1.45rem; margin-bottom:6px;">NOVASTRIKE AI</h1>
+          <p style="max-width:560px; margin:0 auto 16px;">
+            Sizga qanday yordam bera olaman? Savol bering, kod yozing, PDF/Word/rasm yuklang yoki shunchaki chatda <strong>rasm chizishni so'rang</strong>.
           </p>
-          <div class="mood-bar" style="margin-top:10px;">
-            <span>AI Roli:</span>
-            <button class="mood-chip active" data-role="general" type="button">Umumiy</button>
-            <button class="mood-chip" data-role="coder" type="button">Dasturchi</button>
-            <button class="mood-chip" data-role="tutor" type="button">Til Ustozi</button>
-            <button class="mood-chip" data-role="creator" type="button">Kontent / Biznes</button>
-            <button class="mood-chip" data-role="math" type="button">Matematika</button>
-          </div>
-          <div class="mood-bar">
-            <span>Kayfiyat / Ohang:</span>
-            <button class="mood-chip active" data-mood="auto" type="button">Avto (kayfiyatga qarab)</button>
-            <button class="mood-chip" data-mood="friendly" type="button">Do'stona</button>
-            <button class="mood-chip" data-mood="serious" type="button">Jiddiy</button>
-            <button class="mood-chip" data-mood="empathetic" type="button">Yupatuvchi</button>
-            <button class="mood-chip" data-mood="concise" type="button">Qisqa va aniq</button>
-          </div>
-          <div class="templates-grid">
-            <button class="tpl-card" type="button" data-tpl="Chiroyli interaktiv HTML/CSS/JS mini o'yin yoki kalkulyator sahifa kodini bitta html blokda yozib ber:\n">
+          <div class="templates-grid" style="text-align:left;">
+            <button class="tpl-card" type="button" data-tpl="Tungi Tokio ko'chalarida qilich ko'targan anime mushuk rasmini chizib ber">
+              <strong>🎨 Chatda rasm chizish</strong>
+              <span>"Mushuk rasmini chiz" deb yozing</span>
+            </button>
+            <button class="tpl-card" type="button" data-tpl="Chiroyli interaktiv HTML/CSS/JS mini o'yin sahifa kodini bitta html blokda yozib ber:\n">
               <strong>🎮 Jonli HTML o'yin / sayt</strong>
               <span>"Jonli ko'rish" bilan ishga tushadi</span>
             </button>
             <button class="tpl-card" type="button" data-tpl="Quyidagi matematik tenglamani qadam-baqadam formulalar bilan yechib ber:\n">
               <strong>📐 Matematika yechimi</strong>
-              <span>Chiroyli formulalar ko'rinishida</span>
-            </button>
-            <button class="tpl-card" type="button" data-tpl="Telegram va Instagram uchun qiziqarli qisqa post/ssenariy yozib ber. Mavzu: ">
-              <strong>🎬 Telegram / Reels post</strong>
-              <span>Kontent va ssenariy tuzish</span>
+              <span>Aniq formulalar ko'rinishida</span>
             </button>
             <button class="tpl-card" type="button" data-tpl="Python yoki JS kodidagi xatoni topib, toza variantini yozib ber:\n">
               <strong>🐍 Koddagi xatoni top</strong>
@@ -897,7 +843,8 @@
       <div class="composer-wrap">
         <div class="incognito-bar">
           <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-            <button class="incog-btn" id="incognito-toggle-btn" type="button">🕶️ Maxfiy chat (Incognito): O'chiq</button>
+            <button class="incog-btn" id="image-mode-toggle-btn" type="button" title="Yoqilsa, yozgan matningizdan rasm chizib beradi">🎨 Rasm yaratish: Avto</button>
+            <button class="incog-btn" id="incognito-toggle-btn" type="button">🕶️ Maxfiy chat: O'chiq</button>
             <button class="incog-btn active" id="chat-bg-toggle-btn" type="button" title="NOVASTRIKE foni yorqinligini almashtirish">⚡ Fon: Balans</button>
           </div>
           <span style="font-size:0.71rem; color:var(--text-dim);">Ctrl+K: qidirish | Ctrl+Shift+O: yangi chat</span>
@@ -909,107 +856,11 @@
         </div>
         <form class="composer" id="chat-form">
           <input type="file" id="chat-file-input" accept="image/*,.pdf,.docx,.txt,.py,.js,.json,.md,.html,.css,.csv,.tsv" style="display:none;" />
-          <button class="attach-btn" id="attach-btn" type="button" title="Rasm, PDF, Word, CSV yoki kod fayl yuklash">📎</button>
-          <textarea id="prompt-input" rows="1" placeholder="Savol yozing, silka (https://...) tashlang yoki PDF/Word/rasm yuklang..."></textarea>
+          <button class="attach-btn" id="attach-btn" type="button" title="Rasm, PDF, Word yoki kod fayl yuklash">📎</button>
+          <textarea id="prompt-input" rows="1" placeholder="Xabar yozing yoki rasm chizishni so'rang (masalan: sher rasmini chiz)..."></textarea>
           <button class="primary-btn" id="chat-submit-btn" type="button" style="display:none;"></button>
           <button class="primary-btn" type="submit">Yuborish</button>
         </form>
-      </div>
-    </section>
-
-    <!-- 2-TAB: 1080p Rasm Studiyasi 2.0 -->
-    <section class="tab-view" id="tab-image">
-      <div class="studio-scroll">
-        <div class="studio-card">
-          <h2>🎨 AI Rasm, Anime va Avatar Studiyasi (1080p Full HD)</h2>
-          <p>
-            Yozma tavsif bering yoki <strong>o'z rasmingizni yuklab Anime / 3D / Kiberpank qahramonga aylantiring</strong>. Tayyor rasmlarni 1080px sifatda yuklab olish, saqlash va xohlasangiz o'chirish mumkin.
-          </p>
-
-          <div class="studio-opts">
-            <span>Format:</span>
-            <button class="mood-chip active" data-aspect="1:1" type="button">1:1 Kvadrat</button>
-            <button class="mood-chip" data-aspect="9:16" type="button">9:16 Telefon / Reels</button>
-            <button class="mood-chip" data-aspect="16:9" type="button">16:9 YouTube</button>
-          </div>
-          <div class="studio-opts">
-            <span>Sifat:</span>
-            <button class="mood-chip" data-res="standard" type="button">Standart (Tez)</button>
-            <button class="mood-chip active" data-res="1080p" type="button">⚡ 1080px Full HD</button>
-          </div>
-          <div class="studio-opts">
-            <span>Uslub:</span>
-            <button class="mood-chip active" data-style="auto" type="button">Avto</button>
-            <button class="mood-chip" data-style="anime" type="button">✨ Anime (2D)</button>
-            <button class="mood-chip" data-style="realistic" type="button">Realistik</button>
-            <button class="mood-chip" data-style="3d" type="button">3D Render</button>
-            <button class="mood-chip" data-style="cyberpunk" type="button">Kiberpank</button>
-            <button class="mood-chip" data-style="logo" type="button">Logotip</button>
-          </div>
-
-          <!-- Prompt konstruktor teglari -->
-          <div class="studio-opts">
-            <span>Konstruktor:</span>
-            <button class="pbuilder-chip" type="button" data-add="neon chiroqlar">+ Neon</button>
-            <button class="pbuilder-chip" type="button" data-add="oltin quyosh botishi">+ Oltin soat</button>
-            <button class="pbuilder-chip" type="button" data-add="yaqin portret kadr">+ Portret</button>
-            <button class="pbuilder-chip" type="button" data-add="keng burchakli manzara">+ Keng kadr</button>
-            <button class="pbuilder-chip" type="button" data-add="tungi Tokio ko'chalari">+ Tokio</button>
-            <button class="pbuilder-chip" type="button" data-add="Samarqand Registon fonida">+ Samarqand</button>
-            <button class="pbuilder-chip" type="button" data-add="ochiq kosmos yulduzlar">+ Kosmos</button>
-          </div>
-
-          <!-- Avatar / Rasm asosida stilizatsiya -->
-          <div style="display:flex; align-items:center; gap:9px; flex-wrap:wrap; margin-bottom:10px;">
-            <input type="file" id="img-ref-input" accept="image/*" style="display:none;" />
-            <button class="tg-link" id="img-ref-btn" type="button" style="padding:7px 12px;">🖼️ Rasm yuklab Anime/3D ga aylantirish (ixtiyoriy)</button>
-            <div id="img-ref-preview" style="display:none; align-items:center; gap:7px; background:var(--bg-input); border:1px solid var(--border); padding:4px 9px; border-radius:9px;">
-              <img id="img-ref-thumb" src="" alt="" style="width:30px; height:30px; border-radius:6px; object-fit:cover;" />
-              <span id="img-ref-name" style="font-size:0.75rem;"></span>
-              <button class="conv-act-btn del" id="img-ref-clear" type="button">✕</button>
-            </div>
-          </div>
-
-          <textarea class="img-prompt-box" id="img-prompt" placeholder="Masalan: qilich ko'targan qora samuray mushuk, tungi Tokio tomi ustida..."></textarea>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="primary-btn" id="img-gen-btn" type="button">🎨 Rasm Yaratish</button>
-            <button class="tg-link" id="img-enhance-btn" type="button" style="padding:10px 14px; font-size:0.83rem;">✨ Promptni kuchaytirish</button>
-          </div>
-          <div class="img-result" id="img-result">
-            <span>Rasm tavsifini kiriting yoki rasm yuklab uslub tanlang.</span>
-          </div>
-        </div>
-
-        <div class="studio-card">
-          <h2>🖼️ Mening Rasmlar Galereyam</h2>
-          <p style="margin-bottom:6px;">Oxirgi 24 ta rasmingiz — istalganini yuklab olishingiz yoki o'chirib tashlashingiz mumkin:</p>
-          <div class="gallery-grid" id="img-gallery">
-            <span style="color:var(--text-muted); font-size:0.84rem;">Hozircha saqlangan rasm yo'q.</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3-TAB: CSV Jadval Tahlilchisi va Grafik -->
-    <section class="tab-view" id="tab-tools">
-      <div class="studio-scroll">
-        <!-- CSV / Excel Jadval Tahlilchisi va Grafik -->
-        <div class="studio-card">
-          <h2>📊 CSV Jadval Tahlilchi va Avto-Grafik</h2>
-          <p><code>.csv</code> fayl yuklang yoki jadval matnini joylashtiring — tizim sonli ustunlarni hisoblab, darhol grafik chizib beradi.</p>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-            <input type="file" id="csv-file-input" accept=".csv,.tsv,.txt" style="display:none;" />
-            <button class="tg-link" id="csv-upload-btn" type="button" style="padding:8px 12px;">📂 CSV Fayl Tanlash</button>
-            <button class="tg-link" id="csv-sample-btn" type="button" style="padding:8px 12px;">📝 Namuna yuklash</button>
-          </div>
-          <textarea class="img-prompt-box" id="csv-input" placeholder="Oy,Sotuv,Foyda&#10;Yanvar,120,45&#10;Fevral,165,62&#10;Mart,210,88"></textarea>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="primary-btn" id="csv-analyze-btn" type="button">📈 Tahlil va Grafik Chizish</button>
-            <button class="tg-link" id="csv-ask-ai-btn" type="button" style="padding:10px 14px;">🤖 AI ga tahlil qildirish</button>
-          </div>
-          <div class="stats-grid" id="csv-stats-grid" style="margin-top:12px;"></div>
-          <div class="csv-svg-box" id="csv-chart-box" style="display:none;"></div>
-        </div>
       </div>
     </section>
   </main>
@@ -1033,75 +884,11 @@
         <img class="nova-logo-img" src="novastrike_logo.jpg" alt="NOVASTRIKE" style="width:52px; height:52px; border-radius:14px; object-fit:cover; border:1px solid var(--border-strong); box-shadow:var(--accent-glow); flex-shrink:0;" />
         <h2 style="margin:0;">NOVASTRIKE AI ga xush kelibsiz!</h2>
       </div>
-      <p>Saytga kirish uchun ismingiz yoki nikingizni kiriting. Do'stingizning referal silkasi bilan kirgan bo'lsangiz bonus avtomatik beriladi!</p>
-      <div id="ref-welcome-pill" style="display:none; margin-bottom:10px; padding:7px 10px; border-radius:10px; background:var(--emerald-soft); color:var(--emerald); font-size:0.8rem; font-weight:700;"></div>
+      <p>Suhbatni boshlash uchun ismingiz yoki nikingizni kiriting.</p>
       <form id="register-form">
         <input class="field" id="reg-username" type="text" placeholder="Ismingiz yoki nikingiz (masalan: Azizbek)" maxlength="32" required />
         <button class="primary-btn" style="width: 100%;" type="submit">AI ga Kirish</button>
       </form>
-    </div>
-  </div>
-
-  <!-- VIP Tariflar, Promokod, Referal va Top-10 Reyting Modali -->
-  <div class="modal-backdrop" id="vip-modal">
-    <div class="modal" style="max-width: 750px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2>💎 VIP Tariflar, Promokod va 🏆 Reyting</h2>
-        <button class="mood-chip" id="vip-close-btn" type="button">Yopish</button>
-      </div>
-      <div class="tier-cards">
-        <div class="tier-card">
-          <h3>nova free (Bepul)</h3>
-          <ul>
-            <li>Kunlik bepul matn + rasm limiti</li>
-            <li>Har kungi Streak (+2 matn, +1 rasm)</li>
-            <li>7 kunda 1 kunlik BEPUL VIP</li>
-          </ul>
-          <span class="limit-badge" style="align-self:flex-start;">Faol</span>
-        </div>
-        <div class="tier-card">
-          <h3>VIP Haftalik (7 kun)</h3>
-          <ul>
-            <li>Cheksiz matn va rasm yaratish</li>
-            <li>nova.st 5.2 modeli ochiladi</li>
-            <li>Tezkor ustuvor javoblar</li>
-          </ul>
-          <a class="tg-link" id="tg-vip-week" href="https://t.me/+998884268009" target="_blank" rel="noopener" style="text-align:center; padding:8px;">Admin bilan ulash</a>
-        </div>
-        <div class="tier-card featured">
-          <h3>👑 VIP Flagman (30 kun)</h3>
-          <ul>
-            <li>novastrike.vinova 5.4 + 5.2 ochiladi</li>
-            <li>Cheksiz chat va 1080p rasm</li>
-            <li>Kengaytirilgan suhbat xotirasi (30)</li>
-          </ul>
-          <a class="primary-btn" id="tg-vip-month" href="https://t.me/+998884268009" target="_blank" rel="noopener" style="text-align:center; text-decoration:none;">👑 Flagman olish</a>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-head"><span>🎟️ Promokod Faollashtirish</span></div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <input class="field" id="promo-code-input" type="text" placeholder="Promokodni kiriting (masalan: NOVA7KUN)" style="flex:1; margin-bottom:0; text-transform:uppercase;" />
-          <button class="primary-btn" id="promo-redeem-btn" type="button">Faollashtirish</button>
-        </div>
-      </div>
-
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-head">
-          <span>🎁 Do'stingizni Taklif Qiling (+5 matn va +2 rasm)</span>
-          <span class="total-pill" id="my-bonus-pill">Bonus: 0 matn / 0 rasm</span>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <input class="field" id="my-ref-link" type="text" readonly style="margin-bottom:0; font-family:var(--font-mono); color:var(--cyan);" />
-          <button class="tg-link" id="copy-ref-btn" type="button" style="padding:0 14px;">Nusxa</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><span>🏆 Top-10 Faol Foydalanuvchilar Reytingi</span></div>
-        <div id="leaderboard-list" style="display:flex; flex-direction:column; gap:5px; font-size:0.8rem;"></div>
-      </div>
     </div>
   </div>
 
@@ -1126,7 +913,7 @@
           <span class="total-pill" id="adm-api-badge" style="background:var(--amber-soft); color:var(--amber);">Tekshirilmoqda</span>
         </div>
         <select class="field" id="adm-provider">
-          <option value="none">Mahalliy rejim (API ulanmagan)</option>
+          <option value="none">Bepul AI rejimi (kalitsiz)</option>
           <option value="gemini">Google Gemini API</option>
           <option value="openai">OpenAI API</option>
         </select>
@@ -1139,54 +926,6 @@
           <input class="field" id="adm-img-limit" type="number" min="0" placeholder="Kunlik rasm limiti" />
         </div>
         <button class="primary-btn" id="adm-save-settings" type="button">Sozlamalarni Saqlash</button>
-      </div>
-
-      <div class="card" style="margin-bottom: 12px;">
-        <div class="card-head"><span>🎁 Hamma Foydalanuvchilarga Bayram Sovg'asi Yuborish</span></div>
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-          <input class="field" id="adm-gift-text" type="number" value="5" min="0" placeholder="+Matn" />
-          <input class="field" id="adm-gift-img" type="number" value="2" min="0" placeholder="+Rasm" />
-          <input class="field" id="adm-gift-vip" type="number" value="0" min="0" placeholder="+VIP kun" />
-        </div>
-        <input class="field" id="adm-gift-banner" type="text" maxlength="300" placeholder="Bayram e'loni (ixtiyoriy, masalan: Bugun hammaga +5 matn sovg'a!)" />
-        <button class="primary-btn" id="adm-gift-send-btn" type="button">🎁 Hammaga Sovg'a Tarqatish</button>
-      </div>
-
-      <div class="card" style="margin-bottom: 12px;">
-        <div class="card-head">
-          <span>🎟️ Promokod Tuzish, Vaqt Belgilash va Tasdiqlash</span>
-          <span class="total-pill" style="background:var(--amber-soft); color:var(--amber);">Admin Tasdiq Tizimi</span>
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(115px, 1fr)); gap:8px; margin-bottom:8px;">
-          <input class="field" id="adm-promo-code" type="text" placeholder="Kod (SOLO24)" style="text-transform:uppercase; margin:0;" />
-          <input class="field" id="adm-promo-days" type="number" value="7" min="0" placeholder="VIP kun" title="Beriladigan VIP kun soni" style="margin:0;" />
-          <input class="field" id="adm-promo-hours" type="number" value="0" min="0" placeholder="VIP soat" title="Beriladigan qo'shimcha VIP soat" style="margin:0;" />
-          <input class="field" id="adm-promo-uses" type="number" value="10" min="1" placeholder="Max soni" title="Nechta odam ishlata oladi" style="margin:0;" />
-        </div>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:8px; margin-bottom:8px;">
-          <select class="field" id="adm-promo-valid-preset" style="margin:0;" title="Promokodning amal qilish muddati">
-            <option value="">🕒 Kod muddati: Cheksiz</option>
-            <option value="1">⏳ 1 soat amal qiladi</option>
-            <option value="6">⏳ 6 soat amal qiladi</option>
-            <option value="24" selected>⏳ 24 soat (1 kun) amal qiladi</option>
-            <option value="72">⏳ 3 kun (72 soat) amal qiladi</option>
-            <option value="168">⏳ 7 kun (168 soat) amal qiladi</option>
-            <option value="custom">📅 Aniq sana/vaqt belgilash</option>
-          </select>
-          <input class="field" id="adm-promo-expires" type="datetime-local" style="margin:0;" title="Aniq tugash sanasi va vaqti (ixtiyoriy)" />
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:0.78rem; margin-bottom:10px; align-items:center;">
-          <label><input type="checkbox" id="adm-promo-unlim" checked> Cheksiz</label>
-          <label><input type="checkbox" id="adm-promo-m52" checked> nova.st 5.2</label>
-          <label><input type="checkbox" id="adm-promo-m54"> vinova 5.4</label>
-          <input class="field" id="adm-promo-btext" type="number" value="0" min="0" style="width:85px; margin:0; padding:5px 8px;" placeholder="+matn" />
-          <input class="field" id="adm-promo-bimg" type="number" value="0" min="0" style="width:85px; margin:0; padding:5px 8px;" placeholder="+rasm" />
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-          <button class="primary-btn" id="adm-promo-create" type="button" style="flex:1; padding:8px 12px; background:var(--amber-soft); color:var(--amber); border:1px solid var(--amber); box-shadow:none;">📝 Yasash (Tasdiqlashga)</button>
-          <button class="primary-btn" id="adm-promo-create-approve" type="button" style="flex:1; padding:8px 12px;">⚡ Yasash va Tasdiqlash</button>
-        </div>
-        <div id="adm-promo-list"></div>
       </div>
 
       <div class="card" style="margin-bottom: 12px;">
@@ -1206,7 +945,7 @@
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal" style="max-width: 500px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2>⚙️ Sozlamalar va Shaxsiy Yo'riqnoma</h2>
+        <h2>⚙️ Sozlamalar va Aloqa</h2>
         <button class="mood-chip" id="settings-close-btn" type="button">Yopish</button>
       </div>
 
@@ -1226,15 +965,25 @@
 
       <div class="card" id="admin-share-box" style="margin-bottom: 12px; display:none;">
         <div class="card-head"><span>Ommaviy Silkani Saqlash (Admin)</span></div>
-        <input class="field" id="set-public-url" type="url" placeholder="https://novastrike-ai.onrender.com" />
+        <input class="field" id="set-public-url" type="url" placeholder="https://novastrike1.onrender.com" />
         <button class="primary-btn" id="save-public-url-btn" type="button">Silkani Saqlash</button>
       </div>
 
-      <div class="card">
+      <div class="card" style="margin-bottom: 12px;">
         <div class="card-head"><span>Profil va Shaxsiy AI Yo'riqnomasi</span></div>
         <input class="field" id="set-username" type="text" maxlength="32" placeholder="Yangi ismingiz yoki nikingiz" />
         <textarea class="field" id="set-custom-inst" rows="3" maxlength="800" placeholder="Doimiy AI yo'riqnomasi (masalan: Men Python o'rganyapman, doim qisqa va sodda misollar bilan tushuntir)"></textarea>
         <button class="primary-btn" id="save-profile-btn" type="button">Profil va Yo'riqnomani Saqlash</button>
+      </div>
+
+      <div class="contact-card">
+        <div class="contact-phone">
+          <strong id="admin-phone-display">998884268009</strong>
+          <a class="tg-link" id="tg-link" href="https://t.me/+998884268009" target="_blank" rel="noopener">Admin Telegram lichka</a>
+        </div>
+        <div class="contact-desc">
+          Admin bilan bog'lanish yoki Pro modellarni ochtirish uchun Telegram: <strong>998884268009</strong>
+        </div>
       </div>
     </div>
   </div>
@@ -1272,27 +1021,13 @@
 
     let sessionToken = localStorage.getItem(TOKEN_KEY) || "";
     let selectedModel = "nova-free";
-    let selectedMood = "auto";
-    let selectedRole = "general";
-    let selectedAspect = "1:1";
-    let selectedRes = "1080p";
-    let selectedStyle = "auto";
+    let forceImageMode = false;
     let currentConvId = null;
-    let activeFolderFilter = "all";
     let allConversations = [];
     let incognitoMode = false;
     let incognitoHistory = [];
     let pendingAttachment = null;
-    let pendingImgRef = null;
     let appState = null;
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const inviteRefCode = (urlParams.get("ref") || "").trim().toUpperCase();
-    if (inviteRefCode) {
-      const refPill = document.getElementById("ref-welcome-pill");
-      refPill.textContent = `🎁 Taklif kodi faol (${inviteRefCode}): kirgach +5 matn va +2 rasm bonusi olasiz!`;
-      refPill.style.display = "block";
-    }
 
     function escapeHtml(str) {
       return String(str)
@@ -1393,11 +1128,34 @@
       return /<!doctype|<html|<svg|<div|<canvas|<script|<style/i.test(code);
     }
 
-    function renderMarkdownSafe(rawText) {
+    function renderNovaImageCard(imgId, dims, engine, directSrc = "") {
+      const safeId = Number(imgId) || 0;
+      const src = directSrc || `${API_BASE}/api/images/${safeId}`;
+      const label = [dims ? escapeHtml(dims) : "", engine ? escapeHtml(engine) : ""].filter(Boolean).join(" • ");
+      return (
+        `<div class="chat-gen-img-card" data-img-card="${safeId}">` +
+        `<img src="${escapeHtml(src)}" alt="NOVASTRIKE AI rasm" loading="lazy" />` +
+        `<div class="chat-gen-img-foot">` +
+        `<span>${label || "NOVASTRIKE AI Rasm"}</span>` +
+        `<div style="display:flex; gap:6px; align-items:center;">` +
+        `<a class="tg-link" href="${escapeHtml(src)}" download="novastrike-${safeId || 'rasm'}.jpg" style="padding:4px 9px;">⬇️ Yuklash</a>` +
+        (safeId ? `<button class="tg-link chat-img-del-btn" type="button" data-img-del="${safeId}" style="padding:4px 9px; color:var(--rose);">🗑️ O'chirish</button>` : "") +
+        `</div></div></div>`
+      );
+    }
+
+    function renderMarkdownSafe(rawText, opts = {}) {
       const text = String(rawText || "");
       const codeBlocks = [];
       const mathBlocks = [];
-      let prep = text.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+      const imageBlocks = [];
+      let prep = text.replace(/\[NOVA_IMAGE:(\d+)\|([^|\]]*)\|([^\]]*)\]/g, (_, id, dims, engine) => {
+        const idx = imageBlocks.length;
+        const directSrc = opts.directImageId && Number(id) === Number(opts.directImageId) ? (opts.directImageUrl || "") : "";
+        imageBlocks.push(renderNovaImageCard(id, dims, engine, directSrc));
+        return `\n@@IMAGEBLOCK_${idx}@@\n`;
+      });
+      prep = prep.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
         const idx = codeBlocks.length;
         codeBlocks.push({ lang: lang || "kod", code: code.replace(/\n$/, "") });
         return `\n@@CODEBLOCK_${idx}@@\n`;
@@ -1438,6 +1196,12 @@
 
       for (let i = 0; i < lines.length; i++) {
         const ln = lines[i];
+        const imgMatch = ln.trim().match(/^@@IMAGEBLOCK_(\d+)@@$/);
+        if (imgMatch) {
+          closeLists(); flushTable();
+          out.push(imageBlocks[Number(imgMatch[1])]);
+          continue;
+        }
         const codeMatch = ln.trim().match(/^@@CODEBLOCK_(\d+)@@$/);
         if (codeMatch) {
           closeLists(); flushTable();
@@ -1513,6 +1277,18 @@
         }
         document.getElementById("sandbox-frame").srcdoc = doc;
         document.getElementById("sandbox-modal").classList.add("open");
+        return;
+      }
+      const imgDelBtn = e.target.closest(".chat-img-del-btn");
+      if (imgDelBtn) {
+        const imgId = Number(imgDelBtn.dataset.imgDel || 0);
+        if (!imgId || !confirm("Ushbu rasmni o'chirasizmi?")) return;
+        try {
+          await apiFetch("/api/images/delete", { method: "POST", body: JSON.stringify({ image_id: imgId }) });
+          const card = imgDelBtn.closest(".chat-gen-img-card");
+          if (card) card.innerHTML = '<span style="color:var(--text-muted); font-size:0.8rem;">🗑️ Rasm o\'chirildi.</span>';
+          await loadState();
+        } catch (err) { alert(err.message); }
       }
     });
     document.getElementById("sandbox-close-btn").addEventListener("click", () => {
@@ -1539,9 +1315,7 @@
     function renderState() {
       if (!appState) return;
       document.getElementById("server-dot").classList.add("online");
-      document.getElementById("server-status-text").textContent = appState.api_configured ? "AI API + Studio faol" : "Mahalliy rejim faol";
-      document.getElementById("admin-nick").textContent = appState.admin_nick;
-      document.getElementById("total-users-pill").textContent = `Obshiy: ${appState.site_stats.total_users} ta`;
+      document.getElementById("server-status-text").textContent = appState.api_configured ? "AI API faol" : "Onlayn AI faol";
 
       const bannerEl = document.getElementById("site-banner");
       const bannerTxt = (appState.site_banner || "").trim();
@@ -1549,40 +1323,6 @@
       bannerEl.classList.toggle("visible", Boolean(bannerTxt));
 
       const me = appState.current_user;
-      if (me?.streak_toast) {
-        const stEl = document.getElementById("streak-toast");
-        stEl.textContent = me.streak_toast;
-        stEl.classList.add("visible");
-        setTimeout(() => stEl.classList.remove("visible"), 8000);
-      }
-
-      const isMeAdmin = Boolean(me && me.is_admin);
-      const membersList = document.getElementById("members-list");
-      membersList.innerHTML = "";
-      if (!appState.site_stats.users.length) {
-        membersList.innerHTML = '<div class="member-item"><span class="member-name">Hali foydalanuvchi yo\'q</span></div>';
-      } else {
-        appState.site_stats.users.forEach((u) => {
-          const row = document.createElement("div");
-          const canBan = isMeAdmin && !u.is_admin;
-          row.className = `member-item${canBan ? " clickable" : ""}${u.is_banned ? " banned" : ""}`;
-          row.innerHTML = `
-            <span class="member-name">${escapeHtml(u.username)}${u.is_admin ? " ★" : ""}${u.is_banned ? '<span class="ban-pill">BAN</span>' : ""}</span>
-            <span class="member-time">${escapeHtml(u.joined_at)}</span>
-          `;
-          if (canBan) {
-            row.addEventListener("click", async () => {
-              if (!confirm(u.is_banned ? `${u.username} dan BAN ni olasizmi?` : `${u.username} ni BAN qilasizmi?`)) return;
-              try {
-                await apiFetch("/api/admin/update-user", { method: "POST", body: JSON.stringify({ user_id: u.id, is_banned: !u.is_banned }) });
-                await loadState();
-              } catch (err) { alert(err.message); }
-            });
-          }
-          membersList.appendChild(row);
-        });
-      }
-
       if (!me) { document.getElementById("register-modal").classList.add("open"); return; }
       document.getElementById("register-modal").classList.remove("open");
 
@@ -1591,28 +1331,17 @@
       document.getElementById("sidebar").style.display = isBanned ? "none" : "";
       document.querySelector("main.main").style.display = isBanned ? "none" : "";
       if (isBanned) {
-        ["settings-modal", "admin-modal", "vip-modal", "sandbox-modal"].forEach((id) => document.getElementById(id).classList.remove("open"));
+        ["settings-modal", "admin-modal", "sandbox-modal"].forEach((id) => document.getElementById(id).classList.remove("open"));
       }
 
       document.getElementById("ban-banner").classList.toggle("visible", isBanned);
       document.getElementById("me-name").textContent = me.username;
-      document.getElementById("me-streak").textContent = `🔥 ${me.streak_days || 1} kun`;
-      document.getElementById("me-joined").textContent = me.vip_expires_at ? `VIP tugashi: ${me.vip_expires_at}` : `Qo'shilgan: ${me.joined_at}`;
-
-      const badgesBar = document.getElementById("my-badges-bar");
-      badgesBar.innerHTML = "";
-      (me.badges || []).forEach((b) => {
-        const span = document.createElement("span");
-        span.className = "badge-chip";
-        span.textContent = `${b.icon} ${b.label}`;
-        badgesBar.appendChild(span);
-      });
 
       const planBadge = document.getElementById("user-plan-badge");
       if (me.is_banned && !me.is_admin) { planBadge.textContent = "🚫 BAN"; planBadge.className = "limit-badge"; }
       else if (me.is_admin) { planBadge.textContent = "ADMIN • Cheksiz"; planBadge.className = "limit-badge unlimited"; }
-      else if (me.is_unlimited) { planBadge.textContent = "VIP Cheksiz"; planBadge.className = "limit-badge unlimited"; }
-      else { planBadge.textContent = "Limitli (Free)"; planBadge.className = "limit-badge"; }
+      else if (me.is_unlimited) { planBadge.textContent = "Cheksiz"; planBadge.className = "limit-badge unlimited"; }
+      else { planBadge.textContent = "Bepul"; planBadge.className = "limit-badge"; }
 
       const bText = me.bonus_text || 0;
       const bImg = me.bonus_image || 0;
@@ -1620,7 +1349,6 @@
         me.is_admin || me.is_unlimited ? "♾️" : `${me.daily_text_used}/${appState.limits.free_text_limit}${bText ? ` (+${bText})` : ""}`;
       document.getElementById("me-img-limit").textContent =
         me.is_admin || me.is_unlimited ? "♾️" : `${me.daily_image_used}/${appState.limits.free_image_limit}${bImg ? ` (+${bImg})` : ""}`;
-      document.getElementById("my-bonus-pill").textContent = `Bonus: ${bText} matn / ${bImg} rasm`;
       document.getElementById("admin-open-btn").classList.toggle("visible", Boolean(me.is_admin));
 
       document.querySelectorAll(".model-btn").forEach((btn) => {
@@ -1629,7 +1357,7 @@
         btn.classList.toggle("locked", !unlocked);
         const tag = btn.querySelector(".model-tier-tag");
         if (id === "nova-free") tag.textContent = "Bepul";
-        else if (id === "nova-st-5.2") tag.textContent = unlocked ? "Ochiq • 5.2" : "🔒 Pulli";
+        else if (id === "nova-st-5.2") tag.textContent = unlocked ? "Ochiq • 5.2" : "🔒 Pro";
         else tag.textContent = unlocked ? "Ochiq • 5.4" : "🔒 Flagman";
       });
     }
@@ -1637,7 +1365,6 @@
     async function loadState(loadExtras = false) {
       try {
         appState = await apiFetch("/api/state");
-        // Agar server boshqa token qaytarsa yoki yangilansa saqlaymiz
         if (appState?.current_user?.token && appState.current_user.token !== sessionToken) {
           sessionToken = appState.current_user.token;
           localStorage.setItem(TOKEN_KEY, sessionToken);
@@ -1645,7 +1372,6 @@
         renderState();
         if (loadExtras && appState?.current_user && !appState.current_user.is_banned) {
           loadConversations();
-          loadGallery();
         }
       } catch {
         document.getElementById("server-dot").classList.remove("online");
@@ -1653,36 +1379,20 @@
       }
     }
 
-    // Suhbatlar, Papkalar va Qidiruv
-    document.querySelectorAll(".folder-chip").forEach((ch) => {
-      ch.addEventListener("click", () => {
-        document.querySelectorAll(".folder-chip").forEach((x) => x.classList.remove("active"));
-        ch.classList.add("active");
-        activeFolderFilter = ch.dataset.folder;
-        renderConversationsList();
-      });
-    });
-
     function renderConversationsList() {
       const listEl = document.getElementById("conv-list");
       const q = (document.getElementById("conv-search").value || "").trim().toLowerCase();
-      const filtered = allConversations.filter((c) => {
-        const fMatch = activeFolderFilter === "all" || (c.folder || "umumiy") === activeFolderFilter;
-        const qMatch = !q || c.title.toLowerCase().includes(q);
-        return fMatch && qMatch;
-      });
+      const filtered = allConversations.filter((c) => !q || c.title.toLowerCase().includes(q));
       listEl.innerHTML = "";
       if (!filtered.length) {
         listEl.innerHTML = '<div class="conv-item"><span class="conv-title" style="color:var(--text-muted);">Chat topilmadi</span></div>';
         return;
       }
-      const folderIcons = { umumiy: "📁", ish: "💼", oqish: "📚", kod: "💻" };
       filtered.forEach((c) => {
-        const fKey = c.folder || "umumiy";
         const item = document.createElement("div");
         item.className = `conv-item${c.id === currentConvId ? " active" : ""}`;
         item.innerHTML = `
-          <span class="conv-title" title="${escapeHtml(c.updated_at)}">${c.is_pinned ? "📌 " : ""}${folderIcons[fKey] || "📁"} ${escapeHtml(c.title)}</span>
+          <span class="conv-title" title="${escapeHtml(c.updated_at)}">${c.is_pinned ? "📌 " : "💬 "}${escapeHtml(c.title)}</span>
           <div class="conv-actions">
             <button class="conv-act-btn ${c.is_pinned ? "pinned" : ""}" data-act="pin" type="button" title="Pin">📌</button>
             <button class="conv-act-btn" data-act="rename" type="button" title="Nomlash">✏️</button>
@@ -1730,7 +1440,6 @@
         currentConvId = res.id;
         clearChatToHero();
         document.getElementById("active-chat-title").textContent = res.title;
-        document.getElementById("active-chat-folder").value = res.folder || "umumiy";
         document.getElementById("active-chat-bar").classList.add("visible");
         res.messages.forEach((m, idx) => {
           const prevUser = idx > 0 && res.messages[idx - 1].role === "user" ? res.messages[idx - 1] : null;
@@ -1745,12 +1454,6 @@
         renderConversationsList();
       } catch (err) { alert(err.message); }
     }
-
-    document.getElementById("active-chat-folder").addEventListener("change", async (e) => {
-      if (!currentConvId) return;
-      await apiFetch("/api/conversations/folder", { method: "POST", body: JSON.stringify({ conv_id: currentConvId, folder: e.target.value }) });
-      await loadConversations();
-    });
 
     function clearChatToHero() {
       const hero = document.getElementById("chat-hero");
@@ -1805,60 +1508,15 @@
       } catch (err) { alert(err.message); }
     });
 
-    let lastGeneratedImageId = null;
-    async function deleteGeneratedImage(imageId) {
-      if (!imageId || !confirm("Ushbu yaratilgan rasmni butunlay o'chirasizmi?")) return;
-      try {
-        await apiFetch("/api/images/delete", { method: "POST", body: JSON.stringify({ image_id: imageId }) });
-        if (lastGeneratedImageId === imageId) {
-          lastGeneratedImageId = null;
-          document.getElementById("img-result").innerHTML = "<span>Rasm o'chirildi.</span>";
-        }
-        await Promise.all([loadGallery(), loadState()]);
-      } catch (err) { alert(err.message); }
-    }
-
-    // Shaxsiy rasmlar galereyasi
-    async function loadGallery() {
-      const gal = document.getElementById("img-gallery");
-      try {
-        const res = await apiFetch("/api/images");
-        gal.innerHTML = "";
-        if (!res.images.length) {
-          gal.innerHTML = '<span style="color:var(--text-muted); font-size:0.84rem;">Hozircha saqlangan rasm yo\'q.</span>';
-          return;
-        }
-        res.images.forEach((im) => {
-          const ext = im.image_url.startsWith("data:image/webp") ? "webp" : "jpg";
-          const card = document.createElement("div");
-          card.className = "gal-card";
-          card.innerHTML = `
-            <img src="${escapeHtml(im.image_url)}" alt="${escapeHtml(im.prompt)}" loading="lazy" />
-            <div class="gal-prompt" title="${escapeHtml(im.prompt)}">${escapeHtml(im.prompt)}</div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:var(--text-dim); gap:4px;">
-              <span>${escapeHtml(im.aspect_ratio)} • ${escapeHtml(im.style)}</span>
-              <div style="display:flex; gap:4px; align-items:center;">
-                <a class="tg-link" href="${escapeHtml(im.image_url)}" download="novastrike-${im.id}.${ext}" style="padding:3px 6px;" title="Yuklab olish">⬇️</a>
-                <button class="tg-link" type="button" data-del="${im.id}" style="padding:3px 6px; color:var(--rose);" title="Rasmni o'chirish">🗑️</button>
-              </div>
-            </div>
-          `;
-          card.querySelector("[data-del]").addEventListener("click", () => deleteGeneratedImage(im.id));
-          gal.appendChild(card);
-        });
-      } catch {}
-    }
-
     // Ro'yxatdan o'tish
     document.getElementById("register-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const username = document.getElementById("reg-username").value.trim();
       try {
-        const res = await apiFetch("/api/register", { method: "POST", body: JSON.stringify({ username, ref: inviteRefCode }) });
+        const res = await apiFetch("/api/register", { method: "POST", body: JSON.stringify({ username }) });
         sessionToken = res.token;
         localStorage.setItem(TOKEN_KEY, sessionToken);
         await loadState(true);
-        if (res.referral_bonus) alert("🎁 Taklif bonusi qo'shildi: +5 ta savol va +2 ta rasm!");
       } catch (err) {
         if (err.data?.banned) {
           document.getElementById("register-modal").classList.remove("open");
@@ -1871,60 +1529,16 @@
       }
     });
 
-    // Tablar
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-      });
-    });
-
-    // VIP, Promokod va Reyting modali
-    const vipModal = document.getElementById("vip-modal");
-    function openVipModal() {
-      closeMobileDrawer();
-      const me = appState?.current_user;
-      const base = getShareUrl();
-      document.getElementById("my-ref-link").value = me?.referral_code ? `${base}/?ref=${me.referral_code}` : base;
-      const nik = encodeURIComponent(me?.username || "Foydalanuvchi");
-      document.getElementById("tg-vip-week").href = `https://t.me/+998884268009?text=${encodeURIComponent("Assalomu alaykum! NOVASTRIKE AI da 7 kunlik VIP ulamoqchiman. Nikim: ")}${nik}`;
-      document.getElementById("tg-vip-month").href = `https://t.me/+998884268009?text=${encodeURIComponent("Assalomu alaykum! NOVASTRIKE AI da Flagman 5.4 (30 kunlik VIP) ulamoqchiman. Nikim: ")}${nik}`;
-
-      const lbBox = document.getElementById("leaderboard-list");
-      lbBox.innerHTML = "";
-      (appState?.leaderboard || []).forEach((u, idx) => {
-        const medal = idx === 0 ? "🥇" : (idx === 1 ? "🥈" : (idx === 2 ? "🥉" : `#${idx + 1}`));
-        const row = document.createElement("div");
-        row.className = "member-item";
-        row.innerHTML = `
-          <span><strong>${medal} ${escapeHtml(u.username)}</strong> • 🔥${u.streak}k • 🤝${u.invites}</span>
-          <span class="total-pill">${u.score} ball</span>
-        `;
-        lbBox.appendChild(row);
-      });
-      vipModal.classList.add("open");
-    }
-    document.getElementById("vip-open-btn").addEventListener("click", openVipModal);
-    document.getElementById("mobile-vip-btn").addEventListener("click", openVipModal);
-    document.getElementById("vip-close-btn").addEventListener("click", () => vipModal.classList.remove("open"));
-
-    document.getElementById("promo-redeem-btn").addEventListener("click", async () => {
-      const code = document.getElementById("promo-code-input").value.trim();
-      if (!code) return;
-      try {
-        const res = await apiFetch("/api/promo/redeem", { method: "POST", body: JSON.stringify({ code }) });
-        document.getElementById("promo-code-input").value = "";
-        await loadState();
-        alert(res.message);
-      } catch (err) { alert(err.message); }
-    });
-
-    document.getElementById("copy-ref-btn").addEventListener("click", async () => {
-      const inp = document.getElementById("my-ref-link");
-      try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand("copy"); }
-      alert("Taklif silkangiz nusxalandi!");
+    // Rasm yaratish rejimi (Avto / Doim rasm)
+    const imageModeBtn = document.getElementById("image-mode-toggle-btn");
+    imageModeBtn.addEventListener("click", () => {
+      forceImageMode = !forceImageMode;
+      imageModeBtn.classList.toggle("active", forceImageMode);
+      imageModeBtn.textContent = forceImageMode ? "🎨 Rasm yaratish: YOQIQ" : "🎨 Rasm yaratish: Avto";
+      document.getElementById("prompt-input").placeholder = forceImageMode
+        ? "Qanday rasm chizib beray? (masalan: tungi shahardagi kiberpank mushuk)..."
+        : "Xabar yozing yoki rasm chizishni so'rang (masalan: sher rasmini chiz)...";
+      document.getElementById("prompt-input").focus();
     });
 
     // Model tanlash
@@ -1933,36 +1547,13 @@
         const id = btn.dataset.id;
         const me = appState?.current_user;
         const unlocked = me && (me.is_admin || me.allowed_models.includes(id));
-        if (!unlocked) { openVipModal(); return; }
+        if (!unlocked) {
+          alert("Bu model faqat Admin ruxsati bilan ochiladi (Telegram: 998884268009).");
+          return;
+        }
         selectedModel = id;
         document.querySelectorAll(".model-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-      });
-    });
-
-    function bindChipGroup(selector, cb) {
-      document.querySelectorAll(selector).forEach((chip) => {
-        chip.addEventListener("click", () => {
-          document.querySelectorAll(selector).forEach((c) => c.classList.remove("active"));
-          chip.classList.add("active");
-          cb(chip);
-        });
-      });
-    }
-    bindChipGroup(".mood-chip[data-mood]", (c) => { selectedMood = c.dataset.mood; });
-    bindChipGroup(".mood-chip[data-role]", (c) => { selectedRole = c.dataset.role; });
-    bindChipGroup(".mood-chip[data-aspect]", (c) => { selectedAspect = c.dataset.aspect; });
-    bindChipGroup(".mood-chip[data-res]", (c) => { selectedRes = c.dataset.res; });
-    bindChipGroup(".mood-chip[data-style]", (c) => { selectedStyle = c.dataset.style; });
-
-    document.querySelectorAll(".pbuilder-chip").forEach((ch) => {
-      ch.addEventListener("click", () => {
-        const box = document.getElementById("img-prompt");
-        const add = ch.dataset.add;
-        if (!box.value.toLowerCase().includes(add.toLowerCase())) {
-          box.value = box.value.trim() ? `${box.value.trim()}, ${add}` : add;
-        }
-        box.focus();
       });
     });
 
@@ -2023,29 +1614,6 @@
       }
     });
 
-    // Studiya Avatar/Rasm yuklash (Image -> Anime/3D stylize)
-    const imgRefInput = document.getElementById("img-ref-input");
-    document.getElementById("img-ref-btn").addEventListener("click", () => imgRefInput.click());
-    document.getElementById("img-ref-clear").addEventListener("click", () => {
-      pendingImgRef = null;
-      imgRefInput.value = "";
-      document.getElementById("img-ref-preview").style.display = "none";
-    });
-    imgRefInput.addEventListener("change", () => {
-      const f = imgRefInput.files && imgRefInput.files[0];
-      if (!f) return;
-      if (f.size > 4_500_000) { alert("Rasm 4.5 MB dan kichik bo'lsin."); return; }
-      const r = new FileReader();
-      r.onload = () => {
-        const dUrl = String(r.result || "");
-        pendingImgRef = { mime_type: f.type || "image/jpeg", data: dUrl.split(",")[1] || "" };
-        document.getElementById("img-ref-thumb").src = dUrl;
-        document.getElementById("img-ref-name").textContent = f.name;
-        document.getElementById("img-ref-preview").style.display = "flex";
-      };
-      r.readAsDataURL(f);
-    });
-
     // Chat va jonli yozish
     const chatMessages = document.getElementById("chat-messages");
     const promptInput = document.getElementById("prompt-input");
@@ -2069,8 +1637,8 @@
       const bodyEl = document.createElement("div");
       if (role === "ai") {
         bodyEl.className = "md-body";
-        if (opts.stream) bodyEl.textContent = "";
-        else bodyEl.innerHTML = renderMarkdownSafe(text);
+        if (opts.stream && !opts.imageReady) bodyEl.textContent = "";
+        else bodyEl.innerHTML = renderMarkdownSafe(text, { directImageId: opts.imageId, directImageUrl: opts.imageUrl });
       } else {
         bodyEl.textContent = text;
       }
@@ -2115,7 +1683,7 @@
       chatMessages.appendChild(msg);
       chatMessages.scrollTop = chatMessages.scrollHeight;
 
-      if (role === "ai" && opts.stream) {
+      if (role === "ai" && opts.stream && !opts.imageReady) {
         const words = String(text).split(/(\s+)/);
         let idx = 0; let acc = "";
         const timer = setInterval(() => {
@@ -2134,23 +1702,23 @@
     }
 
     async function sendChatMessage(prompt, att = null, truncateFromId = 0) {
-      const isCommand = prompt.startsWith("/") && !att;
+      const isCommand = prompt.startsWith("/") && !/^\/(?:rasm|img|image|draw)\b/i.test(prompt) && !att;
       if (!isCommand && !(truncateFromId > 0)) {
         const icon = att?.kind === "image" ? "📷" : (att?.kind === "pdf" || att?.kind === "docx" ? "📑" : "📄");
         const label = att ? `[${icon} ${att.name}]\n${prompt || "Tahlil qilib ber"}` : prompt;
         appendChatMessage("user", label);
       }
 
-      const typingEl = appendChatMessage("ai", "⏳ O'ylayapman...", "", { stream: false });
+      const typingEl = appendChatMessage("ai", forceImageMode ? "🎨 Rasm chizilmoqda..." : "⏳ O'ylayapman...", "", { stream: false });
       try {
-        const chosenFolder = activeFolderFilter !== "all" ? activeFolderFilter : "umumiy";
         const payload = {
           prompt,
           model_id: selectedModel,
-          mood: selectedMood,
-          ai_role: selectedRole,
+          mood: "auto",
+          ai_role: "general",
           conv_id: currentConvId,
-          folder: chosenFolder,
+          folder: "umumiy",
+          force_image: forceImageMode,
           incognito: incognitoMode,
           client_history: incognitoMode ? incognitoHistory : undefined,
           truncate_from_msg_id: truncateFromId || 0,
@@ -2173,6 +1741,9 @@
         const meta = res.model_nomi ? `Model: ${res.model_nomi}${urlTag}${incogTag}` : "";
         appendChatMessage("ai", res.reply, meta, {
           stream: true,
+          imageReady: Boolean(res.image_ready && res.image_url),
+          imageId: res.image_id,
+          imageUrl: res.image_url,
           msgId: res.model_msg_id,
           promptForRegen: prompt,
           prevUserMsgId: res.user_msg_id,
@@ -2198,153 +1769,6 @@
     });
     promptInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatForm.requestSubmit(); }
-    });
-
-    // Rasm Studiyasi
-    document.getElementById("img-enhance-btn").addEventListener("click", async () => {
-      const box = document.getElementById("img-prompt");
-      const prompt = box.value.trim();
-      if (!prompt) { alert("Avval qisqa g'oya yozing!"); return; }
-      const btn = document.getElementById("img-enhance-btn");
-      btn.textContent = "⏳ Tayyorlanmoqda...";
-      try {
-        const res = await apiFetch("/api/enhance-image-prompt", { method: "POST", body: JSON.stringify({ prompt, model_id: selectedModel, style: selectedStyle }) });
-        if (res.enhanced_prompt) box.value = res.enhanced_prompt;
-      } catch (err) { alert(err.message); }
-      btn.textContent = "✨ Promptni kuchaytirish";
-    });
-
-    document.getElementById("img-gen-btn").addEventListener("click", async () => {
-      const prompt = document.getElementById("img-prompt").value.trim();
-      const resultBox = document.getElementById("img-result");
-      if (!prompt && !pendingImgRef) { alert("Tavsif yozing yoki rasm yuklang!"); return; }
-      resultBox.innerHTML = `<span>🎨 ${selectedRes === "1080p" ? "1080p Full HD" : "Standart"} rasm yaratilmoqda...</span>`;
-      try {
-        const res = await apiFetch("/api/generate-image", {
-          method: "POST",
-          body: JSON.stringify({
-            prompt, ref_image: pendingImgRef, model_id: selectedModel,
-            aspect_ratio: selectedAspect, style: selectedStyle, resolution: selectedRes,
-          }),
-        });
-        if (res.image_ready && res.image_url) {
-          lastGeneratedImageId = res.image_id || null;
-          const ext = res.image_url.startsWith("data:image/webp") ? "webp" : "jpg";
-          const dimText = res.width && res.height ? `${res.width}×${res.height}px` : res.aspect_ratio;
-          const engLabel = res.engine ? ` | Dvigatel: ${escapeHtml(res.engine)}` : "";
-          resultBox.innerHTML = `
-            <div style="display:flex; flex-direction:column; align-items:center; gap:9px;">
-              <img src="${escapeHtml(res.image_url)}" alt="AI yaratgan rasm" />
-              <span style="font-size:0.78rem; color:var(--cyan); font-weight:700;">O'lcham: ${escapeHtml(dimText)} | Uslub: ${escapeHtml(res.style)}${engLabel}</span>
-              ${res.translated_prompt ? `<span style="font-size:0.75rem; color:var(--text-muted);">Prompt: ${escapeHtml(res.translated_prompt)}</span>` : ""}
-              <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
-                <a class="primary-btn" style="text-decoration:none;" href="${escapeHtml(res.image_url)}" download="novastrike-${escapeHtml(dimText)}.${ext}">⬇️ Rasmni Yuklab Olish</a>
-                ${lastGeneratedImageId ? `<button class="tg-link" type="button" id="img-preview-del-btn" style="padding:10px 14px; color:var(--rose); border-color:var(--rose);">🗑️ O'chirish</button>` : ""}
-              </div>
-            </div>
-          `;
-          const prevDel = document.getElementById("img-preview-del-btn");
-          if (prevDel) prevDel.addEventListener("click", () => deleteGeneratedImage(lastGeneratedImageId));
-          loadGallery();
-        } else {
-          resultBox.innerHTML = `<span>${escapeHtml(res.message || "Rasm tayyorlanmadi.")}</span>`;
-        }
-        await loadState();
-      } catch (err) {
-        resultBox.innerHTML = `<span style="color: var(--rose);">${escapeHtml(err.message)}</span>`;
-      }
-    });
-
-    // CSV Tahlilchi va SVG Grafik
-    function parseCsvRows(raw) {
-      const lines = raw.trim().split(/\r?\n/).filter((l) => l.trim());
-      return lines.map((line) => {
-        const cells = []; let cur = ""; let inQ = false;
-        const sep = line.includes("\t") ? "\t" : (line.includes(";") && !line.includes(",") ? ";" : ",");
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') { inQ = !inQ; }
-          else if (ch === sep && !inQ) { cells.push(cur.trim()); cur = ""; }
-          else { cur += ch; }
-        }
-        cells.push(cur.trim());
-        return cells;
-      });
-    }
-
-    let lastCsvSummary = "";
-    function analyzeCsvData() {
-      const raw = document.getElementById("csv-input").value.trim();
-      const statsEl = document.getElementById("csv-stats-grid");
-      const chartEl = document.getElementById("csv-chart-box");
-      if (!raw) return;
-      const rows = parseCsvRows(raw);
-      if (rows.length < 2) { alert("Kamida sarlavha va 1 ta ma'lumot qatori bo'lishi kerak."); return; }
-
-      const headers = rows[0];
-      const dataRows = rows.slice(1);
-      const colStats = headers.map((h, ci) => {
-        const nums = dataRows.map((r) => Number(String(r[ci] || "").replace(/\s/g, "").replace(",", "."))).filter((n) => !Number.isNaN(n));
-        if (!nums.length) return { name: h, isNum: false };
-        const sum = nums.reduce((a, b) => a + b, 0);
-        return { name: h, isNum: true, count: nums.length, sum, avg: sum / nums.length, max: Math.max(...nums), min: Math.min(...nums), values: nums };
-      });
-
-      const numCols = colStats.filter((c) => c.isNum);
-      statsEl.innerHTML = `
-        <div class="mini-box"><span>Qatorlar</span><strong>${dataRows.length}</strong></div>
-        <div class="mini-box"><span>Ustunlar</span><strong>${headers.length}</strong></div>
-      `;
-      numCols.slice(0, 3).forEach((nc) => {
-        statsEl.innerHTML += `<div class="mini-box"><span>${escapeHtml(nc.name)} (O'rtacha)</span><strong>${nc.avg.toFixed(1)}</strong></div>`;
-      });
-
-      lastCsvSummary = `CSV ma'lumotlar (${dataRows.length} qator, ustunlar: ${headers.join(", ")}):\n` +
-        numCols.map((c) => `- ${c.name}: yig'indi=${c.sum.toFixed(2)}, o'rtacha=${c.avg.toFixed(2)}, min=${c.min}, max=${c.max}`).join("\n");
-
-      if (numCols.length) {
-        const primary = numCols[0];
-        const maxVal = Math.max(1, ...primary.values);
-        const barsCount = Math.min(16, dataRows.length);
-        const svgW = Math.max(460, barsCount * 56);
-        const svgH = 210;
-        let svgBars = "";
-        for (let i = 0; i < barsCount; i++) {
-          const val = Number(String(dataRows[i][colStats.indexOf(primary)] || 0).replace(",", ".")) || 0;
-          const lbl = String(dataRows[i][0] || `#${i + 1}`).slice(0, 8);
-          const barH = Math.max(4, Math.round((Math.max(0, val) / maxVal) * 135));
-          const x = 25 + i * ((svgW - 40) / barsCount);
-          const y = 165 - barH;
-          svgBars += `<rect x="${x}" y="${y}" width="28" height="${barH}" rx="5" fill="#10b981"/>`;
-          svgBars += `<text x="${x + 14}" y="${y - 5}" text-anchor="middle" fill="#38bdf8" font-size="10" font-family="monospace">${escapeHtml(String(val))}</text>`;
-          svgBars += `<text x="${x + 14}" y="185" text-anchor="middle" fill="#94a3b8" font-size="10">${escapeHtml(lbl)}</text>`;
-        }
-        chartEl.innerHTML = `<div style="font-size:0.78rem; color:var(--cyan); margin-bottom:6px; font-weight:700;">Grafik ustuni: ${escapeHtml(primary.name)}</div><svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">${svgBars}</svg>`;
-        chartEl.style.display = "block";
-      } else {
-        chartEl.style.display = "none";
-      }
-    }
-
-    document.getElementById("csv-analyze-btn").addEventListener("click", analyzeCsvData);
-    document.getElementById("csv-sample-btn").addEventListener("click", () => {
-      document.getElementById("csv-input").value = "Oy,Sotuv,Foyda\nYanvar,120,45\nFevral,165,62\nMart,210,88\nAprel,190,74\nMay,260,112";
-      analyzeCsvData();
-    });
-    document.getElementById("csv-upload-btn").addEventListener("click", () => document.getElementById("csv-file-input").click());
-    document.getElementById("csv-file-input").addEventListener("change", () => {
-      const f = document.getElementById("csv-file-input").files?.[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { document.getElementById("csv-input").value = String(r.result || "").slice(0, 50000); analyzeCsvData(); };
-      r.readAsText(f);
-    });
-    document.getElementById("csv-ask-ai-btn").addEventListener("click", () => {
-      if (!lastCsvSummary) analyzeCsvData();
-      if (!lastCsvSummary) return;
-      document.getElementById("prompt-input").value = `Quyidagi CSV jadval natijalarini tahlil qilib, asosiy xulosa va tavsiyalarni ber:\n\n${lastCsvSummary}`;
-      document.querySelector('.tab-btn[data-tab="chat"]').click();
-      document.getElementById("prompt-input").focus();
     });
 
     // Admin Modali
@@ -2453,99 +1877,6 @@
         chart.appendChild(col);
       });
 
-      const promoBox = document.getElementById("adm-promo-list");
-      promoBox.innerHTML = "";
-      (st.promos || []).forEach((p) => {
-        const card = document.createElement("div");
-        const isApproved = Boolean(p.is_approved);
-        const isExpired = Boolean(p.is_expired);
-        card.className = "promo-card" + (!isApproved ? " unapproved" : "") + (isExpired ? " expired" : "");
-
-        let statusHtml = '<span class="promo-badge ok">✅ Tasdiqlangan</span>';
-        if (isExpired) statusHtml = '<span class="promo-badge exp">⌛ Muddati tugagan</span>';
-        else if (!isApproved) statusHtml = '<span class="promo-badge wait">⏳ Tasdiqlanmagan</span>';
-        else if (!p.is_active) statusHtml = '<span class="promo-badge off">⏸️ O\'chiq</span>';
-
-        const vipDur = [
-          p.vip_days > 0 ? `${p.vip_days} kun` : "",
-          p.vip_hours > 0 ? `${p.vip_hours} soat` : "",
-        ].filter(Boolean).join(" ") || (p.grant_unlimited ? "Cheksiz" : "Bonus");
-
-        const expText = p.expires_at ? escapeHtml(p.expires_at) : "Muddatsiz";
-        card.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-              <strong style="font-family:var(--font-mono); font-size:0.88rem; color:var(--cyan);">${escapeHtml(p.code)}</strong>
-              ${statusHtml}
-            </div>
-            <div style="display:flex; gap:5px; flex-wrap:wrap;">
-              ${isApproved
-                ? `<button class="tg-link" type="button" data-punapp="${p.id}" title="Tasdiqni bekor qilish">🔒 Tasdiqni yechish</button>`
-                : `<button class="primary-btn" type="button" data-papp="${p.id}" style="padding:4px 10px; font-size:0.74rem;">✅ Tasdiqlash</button>`}
-              <button class="tg-link" type="button" data-ptedit="${p.id}" title="Tugash vaqtini o'zgartirish">🕒 Vaqt</button>
-              <button class="tg-link" type="button" data-ptog="${p.id}">${p.is_active ? "Faol" : "O'chiq"}</button>
-              <button class="tg-link" type="button" data-pdel="${p.id}" style="color:var(--rose);">✕</button>
-            </div>
-          </div>
-          <div style="font-size:0.74rem; color:var(--text-muted); display:flex; flex-wrap:wrap; gap:10px;">
-            <span>Ishlatildi: <strong>${p.used_count}/${p.max_uses}</strong></span>
-            <span>Tarif: <strong>${vipDur}</strong></span>
-            <span>Tugash vaqti: <strong>${expText}</strong></span>
-            ${(p.bonus_text || p.bonus_image) ? `<span>+${p.bonus_text || 0} matn / +${p.bonus_image || 0} rasm</span>` : ""}
-          </div>
-          <div data-tbox="${p.id}" style="display:none; gap:6px; flex-wrap:wrap; align-items:center; padding-top:6px; border-top:1px dashed var(--border);">
-            <select class="field" data-tpreset="${p.id}" style="flex:1; min-width:130px; margin:0; padding:5px 8px; font-size:0.76rem;">
-              <option value="0">Cheksiz muddat</option>
-              <option value="1">+1 soat</option>
-              <option value="6">+6 soat</option>
-              <option value="24" selected>+24 soat</option>
-              <option value="72">+3 kun</option>
-              <option value="168">+7 kun</option>
-              <option value="custom">Aniq sana/vaqt</option>
-            </select>
-            <input class="field" type="datetime-local" data-texp="${p.id}" style="flex:1; min-width:155px; margin:0; padding:5px 8px; font-size:0.76rem;" />
-            <button class="primary-btn" type="button" data-tsave="${p.id}" style="padding:5px 11px; font-size:0.74rem;">Saqlash</button>
-          </div>
-        `;
-
-        const runPromoAction = async (payload) => {
-          try {
-            await apiFetch("/api/admin/promo", { method: "POST", body: JSON.stringify(payload) });
-            await loadState(); renderAdminModalData();
-          } catch (err) { alert(err.message); }
-        };
-
-        const appBtn = card.querySelector("[data-papp]");
-        if (appBtn) appBtn.addEventListener("click", () => runPromoAction({ action: "approve", promo_id: p.id }));
-        const unappBtn = card.querySelector("[data-punapp]");
-        if (unappBtn) unappBtn.addEventListener("click", () => runPromoAction({ action: "unapprove", promo_id: p.id }));
-
-        const tBox = card.querySelector("[data-tbox]");
-        const tPreset = card.querySelector("[data-tpreset]");
-        const tExp = card.querySelector("[data-texp]");
-        card.querySelector("[data-ptedit]").addEventListener("click", () => {
-          tBox.style.display = tBox.style.display === "none" ? "flex" : "none";
-        });
-        tPreset.addEventListener("change", () => {
-          if (tPreset.value !== "custom") tExp.value = "";
-        });
-        tExp.addEventListener("input", () => {
-          if (tExp.value) tPreset.value = "custom";
-        });
-        card.querySelector("[data-tsave]").addEventListener("click", () => {
-          if (tPreset.value === "custom") {
-            if (!tExp.value) return alert("Aniq sana va vaqtni kiriting!");
-            runPromoAction({ action: "update_time", promo_id: p.id, expires_at: tExp.value });
-          } else {
-            runPromoAction({ action: "update_time", promo_id: p.id, valid_hours: Number(tPreset.value || 0), expires_at: "" });
-          }
-        });
-
-        card.querySelector("[data-ptog]").addEventListener("click", () => runPromoAction({ action: "toggle", promo_id: p.id }));
-        card.querySelector("[data-pdel]").addEventListener("click", () => runPromoAction({ action: "delete", promo_id: p.id }));
-        promoBox.appendChild(card);
-      });
-
       const logBox = document.getElementById("adm-recent-logs");
       logBox.innerHTML = "";
       (st.recent_logs || []).forEach((lg) => {
@@ -2572,60 +1903,6 @@
     });
     document.getElementById("admin-close-btn").addEventListener("click", () => adminModal.classList.remove("open"));
 
-    const promoValidPresetEl = document.getElementById("adm-promo-valid-preset");
-    const promoExpiresEl = document.getElementById("adm-promo-expires");
-    promoValidPresetEl.addEventListener("change", () => {
-      if (promoValidPresetEl.value !== "custom") promoExpiresEl.value = "";
-    });
-    promoExpiresEl.addEventListener("input", () => {
-      if (promoExpiresEl.value) promoValidPresetEl.value = "custom";
-    });
-
-    async function handleAdminCreatePromo(approveNow) {
-      try {
-        const presetVal = promoValidPresetEl.value;
-        const customExp = (promoExpiresEl.value || "").trim();
-        if (presetVal === "custom" && !customExp) {
-          alert("Iltimos, promokod tugash sanasi va vaqtini kiriting!");
-          promoExpiresEl.focus();
-          return;
-        }
-        const models = ["nova-free"];
-        if (document.getElementById("adm-promo-m52").checked) models.push("nova-st-5.2");
-        if (document.getElementById("adm-promo-m54").checked) models.push("novastrike-vinova-5.4");
-
-        const payload = {
-          action: "create",
-          code: document.getElementById("adm-promo-code").value,
-          vip_days: Number(document.getElementById("adm-promo-days").value || 0),
-          vip_hours: Number(document.getElementById("adm-promo-hours").value || 0),
-          max_uses: Number(document.getElementById("adm-promo-uses").value || 1),
-          grant_unlimited: document.getElementById("adm-promo-unlim").checked,
-          allowed_models: models,
-          bonus_text: Number(document.getElementById("adm-promo-btext").value || 0),
-          bonus_image: Number(document.getElementById("adm-promo-bimg").value || 0),
-          approve_now: Boolean(approveNow),
-          valid_hours: presetVal === "custom" ? 0 : Number(presetVal || 0),
-          expires_at: presetVal === "custom" ? customExp : "",
-        };
-
-        const res = await apiFetch("/api/admin/promo", {
-          method: "POST",
-          body: JSON.stringify(payload),
-        });
-        document.getElementById("adm-promo-code").value = "";
-        await loadState(); renderAdminModalData();
-        const stMsg = res.is_approved
-          ? "✅ Tasdiqlandi va foydalanishga tayyor!"
-          : "⏳ Yasadi — faollashtirish uchun ro'yxatda '✅ Tasdiqlash' ni bosing.";
-        const expMsg = res.expires_at ? `\nAmal qilish tugashi: ${res.expires_at}` : "\nAmal qilish: Muddatsiz";
-        alert(`Promokod: ${res.code}\n${stMsg}${expMsg}`);
-      } catch (err) { alert(err.message); }
-    }
-
-    document.getElementById("adm-promo-create").addEventListener("click", () => handleAdminCreatePromo(false));
-    document.getElementById("adm-promo-create-approve").addEventListener("click", () => handleAdminCreatePromo(true));
-
     document.getElementById("adm-save-settings").addEventListener("click", async () => {
       try {
         const res = await apiFetch("/api/admin/settings", {
@@ -2643,23 +1920,6 @@
         await loadState(); refreshAdminBadge();
         alert(res.api_configured ? `Sozlamalar saqlandi va ${res.api_provider} API ulandi!` : "Sozlamalar saqlandi.");
       } catch (err) { alert("Saqlashda xatolik: " + err.message); }
-    });
-
-    document.getElementById("adm-gift-send-btn").addEventListener("click", async () => {
-      try {
-        const res = await apiFetch("/api/admin/broadcast-gift", {
-          method: "POST",
-          body: JSON.stringify({
-            bonus_text: Number(document.getElementById("adm-gift-text").value || 0),
-            bonus_image: Number(document.getElementById("adm-gift-img").value || 0),
-            vip_days: Number(document.getElementById("adm-gift-vip").value || 0),
-            banner: document.getElementById("adm-gift-banner").value,
-          }),
-        });
-        document.getElementById("adm-gift-banner").value = "";
-        await loadState();
-        alert(`🎁 Sovg'a ${res.affected_users} ta foydalanuvchiga tarqatildi!`);
-      } catch (err) { alert(err.message); }
     });
 
     // Sozlamalar Modali

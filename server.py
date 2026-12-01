@@ -1589,6 +1589,149 @@ def mahalliy_kayfiyat_javobi(prompt: str, mood: str, model_nomi: str, sys_prompt
     return f"[{model_nomi}] {ohang}"
 
 
+def detect_chat_image_intent(prompt: str, force_image: bool = False) -> tuple[bool, str, str, str]:
+    """Chat xabaridan rasm chizish/yaratish so'rovini, uslubini va formatini aniqlaydi."""
+    raw = (prompt or "").strip()
+    low = raw.lower()
+
+    # Usul va formatni matndan aniqlash
+    style = "auto"
+    if any(w in low for w in ("anime", "аним", "manga", "solo leveling", "jin woo", "jin-woo")):
+        style = "anime"
+    elif any(w in low for w in ("logo", "logotip", "emblem", "логотип")):
+        style = "logo"
+    elif any(w in low for w in ("3d", "pixar", "blender", "render")):
+        style = "3d"
+    elif any(w in low for w in ("kiberpank", "cyberpunk", "neon", "киберпанк")):
+        style = "cyberpunk"
+    elif any(w in low for w in ("real", "foto", "photo", "haqiqiy", "реалист")):
+        style = "realistic"
+
+    aspect = "1:1"
+    if any(w in low for w in ("9:16", "telefon", "reels", "tiktok", "shorts", "vertikal")):
+        aspect = "9:16"
+    elif any(w in low for w in ("16:9", "youtube", "keng", "ekran", "desktop", "oboi", "wallpaper")):
+        aspect = "16:9"
+
+    # Buyruq prefikslari: /rasm, /img, /image, /draw
+    cmd_match = re.match(r"^/(?:rasm|img|image|draw)\b\s*(.*)$", raw, flags=re.I | re.S)
+    if cmd_match:
+        cleaned = cmd_match.group(1).strip() or raw
+        return True, cleaned, style, aspect
+
+    if force_image:
+        return True, raw, style, aspect
+
+    # Kod, HTML yoki tahlil savollarini rasm generatsiyasidan ajratamiz
+    non_image_cues = (
+        "html", "css", "javascript", "python", "kod", "code", "funksiya", "script",
+        "tahlil qil", "tushuntir", "nima bor", "nimadan iborat", "o'qi", "tarjima",
+        "qanday qilib", "qanaqa qilib", "nima uchun", "nega ",
+    )
+    if any(c in low for c in non_image_cues):
+        return False, raw, style, aspect
+
+    visual_nouns = (
+        "rasm", "surat", "logo", "logotip", "avatar", "avatarka", "oboi", "wallpaper",
+        "illyustratsiya", "ilustratsiya", "portret", "karikatura", "stiker",
+        "kartink", "изображен", "логотип", "рисун", "фото", "image", "picture", "illustration", "artwork",
+    )
+    create_verbs = (
+        "chiz", "yarat", "yasa", "tayyorla", "generatsiya", "qilib ber", "qiber", "bergin", "kerak",
+        "draw", "generate", "create", "render", "make me", "нарисуй", "сгенерируй", "создай", "сделай",
+    )
+    has_noun = any(n in low for n in visual_nouns)
+    has_verb = any(v in low for v in create_verbs)
+    if has_noun and has_verb:
+        return True, raw, style, aspect
+
+    return False, raw, style, aspect
+
+
+def run_image_generation(
+    settings: dict[str, str],
+    prompt: str,
+    model_id: str,
+    aspect_ratio: str = "1:1",
+    style: str = "auto",
+    resolution: str = "1080p",
+    ref_image: dict | None = None,
+) -> dict:
+    """Rasm yaratish dvigatellari zanjirini ishlatib tayyor rasm va metama'lumotlarni qaytaradi."""
+    provider = settings["api_provider"]
+    api_key = settings["api_key"]
+    hf_token = settings.get("hf_token", "").strip()
+
+    if isinstance(ref_image, dict) and ref_image.get("data"):
+        visual_prompt = describe_image_for_stylize(provider, api_key, prompt, style, ref_image)
+        if not prompt:
+            prompt = f"Avatar stilizatsiya ({style})"
+    else:
+        visual_prompt = enhance_image_prompt(prompt, model_id, provider, api_key, style=style)
+
+    image_url = None
+    engine_used = ""
+    last_err: Exception | None = None
+    rate_hint = ""
+
+    if provider == "openai" and api_key:
+        try:
+            image_url = call_openai_image(api_key, visual_prompt, model_id, aspect_ratio=aspect_ratio)
+            engine_used = "OpenAI"
+        except Exception as err:
+            last_err = err
+    else:
+        engines = []
+        if provider == "gemini" and api_key:
+            engines.append(("Gemini Native Image", lambda p, m, ar: call_gemini_image(api_key, p, m, aspect_ratio=ar)))
+        if hf_token:
+            if style == "anime":
+                engines.append(("Animagine XL 4.0", lambda p, m, ar: call_animagine_hf_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
+            engines.append(("Z-Image Turbo", lambda p, m, ar: call_zimage_hf_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
+            engines.append(("HF FLUX Router", lambda p, m, ar: call_hf_router_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
+            engines.append(("FLUX.1 Schnell", lambda p, m, ar: call_flux_hf_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
+        engines.append(("Pollinations FLUX", lambda p, m, ar: call_free_pollinations_image(p, m, ar, resolution_mode=resolution)))
+        if not hf_token:
+            if style == "anime":
+                engines.append(("Animagine XL 4.0", lambda p, m, ar: call_animagine_hf_image(p, m, ar, hf_token="", resolution_mode=resolution)))
+            engines.append(("Z-Image Turbo", lambda p, m, ar: call_zimage_hf_image(p, m, ar, hf_token="", resolution_mode=resolution)))
+            engines.append(("FLUX.1 Schnell", lambda p, m, ar: call_flux_hf_image(p, m, ar, hf_token="", resolution_mode=resolution)))
+        engines.append(("AI Horde", lambda p, m, ar: call_aihorde_image(p, m, ar, style=style)))
+
+        for eng_name, engine_fn in engines:
+            try:
+                image_url = engine_fn(visual_prompt, model_id, aspect_ratio)
+                if image_url:
+                    engine_used = eng_name
+                    break
+            except Exception as err:
+                last_err = err
+                msg_s = str(err)
+                if "tanaffus:" in msg_s:
+                    rate_hint = msg_s
+                continue
+
+    if not image_url:
+        if rate_hint:
+            return {"ok": False, "message": f"{rate_hint} — limitingiz sarflanmadi."}
+        if isinstance(last_err, urllib.error.HTTPError):
+            return {"ok": False, "message": f"Bepul rasm serverlari hozir band ({last_err.code}). Birozdan so'ng qayta urining — limitingiz sarflanmadi."}
+        return {"ok": False, "message": f"Rasm yaratib bo'lmadi: {last_err}. Limitingiz sarflanmadi."}
+
+    image_url, out_w, out_h = finalize_image_quality(
+        image_url, aspect_ratio, style, resolution_mode=resolution
+    )
+    return {
+        "ok": True,
+        "image_url": image_url,
+        "engine": engine_used,
+        "visual_prompt": visual_prompt,
+        "prompt": prompt,
+        "width": out_w,
+        "height": out_h,
+    }
+
+
 class AIRequestHandler(BaseHTTPRequestHandler):
     """O'zbekGPT / NOVASTRIKE AI platformasi backend serveri."""
 
@@ -2015,6 +2158,31 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                     },
                 )
             return
+
+        if self.path.startswith("/api/images/"):
+            img_part = self.path.split("/api/images/", 1)[1].split("?", 1)[0].strip("/")
+            if img_part.isdigit():
+                img_id = int(img_part)
+                with _db() as conn:
+                    row = conn.execute("SELECT image_url FROM generated_images WHERE id = ?", (img_id,)).fetchone()
+                    if row is None:
+                        self.send_error(404, "Rasm topilmadi")
+                        return
+                    data_url = row["image_url"] or ""
+                if data_url.startswith("data:") and ";base64," in data_url:
+                    header, b64_data = data_url.split(";base64,", 1)
+                    mime = header.replace("data:", "", 1).strip() or "image/jpeg"
+                    raw = base64.b64decode(b64_data)
+                    self.send_response(200)
+                    self._send_cors_headers()
+                    self.send_header("Content-Type", mime)
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
+                self.send_error(404, "Rasm formati xato")
+                return
 
         if self.path == "/api/images/public":
             with _db() as conn:
@@ -2533,6 +2701,109 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                     self._send_json(bad_code, {"banned": bad_code == 403, "error": bad_msg})
                     return
 
+                # Chatning o'zida rasm chizish so'rovini tekshirish
+                force_img = bool(data.get("force_image", False))
+                is_img_req, img_prompt_clean, img_style, img_aspect = detect_chat_image_intent(prompt, force_image=force_img)
+                if is_img_req:
+                    img_limit = int(settings["free_image_limit"])
+                    bonus_img = int(user["bonus_image"] or 0)
+                    if not is_admin and not is_unlimited and user["daily_image_used"] >= img_limit and bonus_img <= 0:
+                        self._send_json(
+                            429,
+                            {
+                                "limit_reached": True,
+                                "error": f"Kunlik rasm limitingiz tugadi ({img_limit}/{img_limit}).",
+                            },
+                        )
+                        return
+
+                    ref_img_att = None
+                    if isinstance(attachment, dict) and attachment.get("kind") == "image" and attachment.get("data"):
+                        ref_img_att = {
+                            "mime_type": str(attachment.get("mime_type", "image/jpeg")),
+                            "data": str(attachment.get("data")),
+                        }
+                    try:
+                        gen_res = run_image_generation(
+                            settings,
+                            img_prompt_clean,
+                            model_id,
+                            aspect_ratio=img_aspect,
+                            style=img_style,
+                            resolution="1080p",
+                            ref_image=ref_img_att,
+                        )
+                    except Exception as err:
+                        self._send_json(400, {"error": str(err)})
+                        return
+
+                    if not gen_res.get("ok"):
+                        self._send_json(200, {"reply": gen_res.get("message", "Rasm yaratib bo'lmadi."), "model_nomi": MODELLAR[model_id]["nomi"], "token_ids": []})
+                        return
+
+                    now_ts = hozirgi_vaqt()
+                    cur_img = conn.execute(
+                        """
+                        INSERT INTO generated_images (user_id, prompt, translated_prompt, model_id, aspect_ratio, style, resolution, is_public, image_url, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, '1080p', 0, ?, ?)
+                        """,
+                        (user["id"], gen_res["prompt"], gen_res["visual_prompt"], model_id, img_aspect, img_style, gen_res["image_url"], now_ts),
+                    )
+                    new_img_id = int(cur_img.lastrowid or 0)
+                    conn.execute(
+                        "DELETE FROM generated_images WHERE user_id = ? AND id NOT IN (SELECT id FROM generated_images WHERE user_id = ? ORDER BY id DESC LIMIT 24)",
+                        (user["id"], user["id"]),
+                    )
+                    if not is_admin and not is_unlimited:
+                        if user["daily_image_used"] < img_limit:
+                            conn.execute("UPDATE users SET daily_image_used = daily_image_used + 1 WHERE id = ?", (user["id"],))
+                        elif bonus_img > 0:
+                            conn.execute("UPDATE users SET bonus_image = MAX(0, bonus_image - 1) WHERE id = ?", (user["id"],))
+
+                    reply_txt = f"[NOVA_IMAGE:{new_img_id}|{gen_res['width']}x{gen_res['height']}|{gen_res['engine']}]\n🎨 Rasm tayyor ({gen_res['width']}×{gen_res['height']}px)."
+                    user_msg_id = 0
+                    model_msg_id = 0
+                    active_conv_id = 0 if incognito else (int(conv_id) if str(conv_id or "").isdigit() else 0)
+                    if not incognito:
+                        if not active_conv_id:
+                            title_clean = prompt.replace("\n", " ").strip()[:42] or "Rasm suhbati"
+                            c_cur = conn.execute(
+                                "INSERT INTO conversations (user_id, title, folder, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                                (user["id"], title_clean, folder, now_ts, now_ts),
+                            )
+                            active_conv_id = c_cur.lastrowid
+                        else:
+                            conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now_ts, active_conv_id))
+                        u_cur = conn.execute(
+                            "INSERT INTO messages (conv_id, role, content, has_image, model_id, created_at) VALUES (?, 'user', ?, 0, ?, ?)",
+                            (active_conv_id, prompt, model_id, now_ts),
+                        )
+                        user_msg_id = u_cur.lastrowid
+                        m_cur = conn.execute(
+                            "INSERT INTO messages (conv_id, role, content, has_image, model_id, created_at) VALUES (?, 'model', ?, 1, ?, ?)",
+                            (active_conv_id, reply_txt, model_id, now_ts),
+                        )
+                        model_msg_id = m_cur.lastrowid
+                    conn.commit()
+                    self._send_json(
+                        200,
+                        {
+                            "reply": reply_txt,
+                            "image_ready": True,
+                            "image_id": new_img_id,
+                            "image_url": gen_res["image_url"],
+                            "width": gen_res["width"],
+                            "height": gen_res["height"],
+                            "engine": gen_res["engine"],
+                            "model_nomi": MODELLAR[model_id]["nomi"],
+                            "conv_id": active_conv_id,
+                            "user_msg_id": user_msg_id,
+                            "model_msg_id": model_msg_id,
+                            "token_ids": [],
+                        },
+                    )
+                    return
+
                 text_limit = int(settings["free_text_limit"])
                 bonus_text = int(user["bonus_text"] or 0)
                 if not is_admin and not is_unlimited and user["daily_text_used"] >= text_limit and bonus_text <= 0:
@@ -2807,97 +3078,30 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                     )
                     return
 
-                provider = settings["api_provider"]
-                api_key = settings["api_key"]
-                hf_token = settings.get("hf_token", "").strip()
-                if isinstance(ref_image, dict) and ref_image.get("data"):
-                    try:
-                        visual_prompt = describe_image_for_stylize(provider, api_key, prompt, style, ref_image)
-                    except Exception as err:
-                        self._send_json(400, {"error": str(err)})
-                        return
-                    if not prompt:
-                        prompt = f"Avatar stilizatsiya ({style})"
-                else:
-                    visual_prompt = enhance_image_prompt(prompt, model_id, provider, api_key, style=style)
-
-                image_url = None
-                engine_used = ""
-                last_err: Exception | None = None
-                rate_hint: str = ""
-                if provider == "openai" and api_key:
-                    try:
-                        image_url = call_openai_image(api_key, visual_prompt, model_id, aspect_ratio=aspect_ratio)
-                        engine_used = "OpenAI"
-                    except Exception as err:
-                        last_err = err
-                else:
-                    engines = []
-                    if provider == "gemini" and api_key:
-                        engines.append(("Gemini Native Image", lambda p, m, ar: call_gemini_image(api_key, p, m, aspect_ratio=ar)))
-                    if hf_token:
-                        if style == "anime":
-                            engines.append(("Animagine XL 4.0", lambda p, m, ar: call_animagine_hf_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
-                        engines.append(("Z-Image Turbo", lambda p, m, ar: call_zimage_hf_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
-                        engines.append(("HF FLUX Router", lambda p, m, ar: call_hf_router_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
-                        engines.append(("FLUX.1 Schnell", lambda p, m, ar: call_flux_hf_image(p, m, ar, hf_token=hf_token, resolution_mode=resolution)))
-                    # Kalitsiz rejimda Pollinations FLUX va HF/Z-Image zanjiri ishlaydi
-                    engines.append(("Pollinations FLUX", lambda p, m, ar: call_free_pollinations_image(p, m, ar, resolution_mode=resolution)))
-                    if not hf_token:
-                        if style == "anime":
-                            engines.append(("Animagine XL 4.0", lambda p, m, ar: call_animagine_hf_image(p, m, ar, hf_token="", resolution_mode=resolution)))
-                        engines.append(("Z-Image Turbo", lambda p, m, ar: call_zimage_hf_image(p, m, ar, hf_token="", resolution_mode=resolution)))
-                        engines.append(("FLUX.1 Schnell", lambda p, m, ar: call_flux_hf_image(p, m, ar, hf_token="", resolution_mode=resolution)))
-                    engines.append(("AI Horde", lambda p, m, ar: call_aihorde_image(p, m, ar, style=style)))
-
-                    for eng_name, engine_fn in engines:
-                        try:
-                            image_url = engine_fn(visual_prompt, model_id, aspect_ratio)
-                            if image_url:
-                                engine_used = eng_name
-                                break
-                        except Exception as err:
-                            last_err = err
-                            msg_s = str(err)
-                            if "tanaffus:" in msg_s:
-                                rate_hint = msg_s
-                            continue
-
-                if not image_url:
-                    if rate_hint:
-                        self._send_json(
-                            200,
-                            {
-                                "image_ready": False,
-                                "message": f"{rate_hint} (Yoki Admin panelga bepul Hugging Face token qo'ying) — limitingiz sarflanmadi.",
-                            },
-                        )
-                        return
-                    if isinstance(last_err, urllib.error.HTTPError):
-                        self._send_json(
-                            200,
-                            {
-                                "image_ready": False,
-                                "message": (
-                                    f"Bepul rasm serverlari hozir band ({last_err.code}). "
-                                    "Birozdan so'ng qayta bosing — limitingiz sarflanmadi."
-                                ),
-                            },
-                        )
-                        return
-                    self._send_json(
-                        200,
-                        {
-                            "image_ready": False,
-                            "message": f"Rasm yaratib bo'lmadi: {last_err}. Limitingiz sarflanmadi.",
-                        },
+                try:
+                    gen_res = run_image_generation(
+                        settings,
+                        prompt,
+                        model_id,
+                        aspect_ratio=aspect_ratio,
+                        style=style,
+                        resolution=resolution,
+                        ref_image=ref_image if isinstance(ref_image, dict) else None,
                     )
+                except Exception as err:
+                    self._send_json(400, {"error": str(err)})
                     return
 
-                # 1080px Full HD va proporsiyani saqlab tiniqlashtirish
-                image_url, out_w, out_h = finalize_image_quality(
-                    image_url, aspect_ratio, style, resolution_mode=resolution
-                )
+                if not gen_res.get("ok"):
+                    self._send_json(200, {"image_ready": False, "message": gen_res.get("message", "Rasm yaratib bo'lmadi.")})
+                    return
+
+                image_url = gen_res["image_url"]
+                engine_used = gen_res["engine"]
+                visual_prompt = gen_res["visual_prompt"]
+                prompt = gen_res["prompt"]
+                out_w = gen_res["width"]
+                out_h = gen_res["height"]
 
                 is_pub_flag = 1 if data.get("is_public") else 0
                 now_ts = hozirgi_vaqt()
