@@ -125,6 +125,9 @@ def init_db() -> None:
             "ALTER TABLE users ADD COLUMN last_streak_date TEXT NOT NULL DEFAULT ''",
             "ALTER TABLE users ADD COLUMN total_invites INTEGER NOT NULL DEFAULT 0",
             "ALTER TABLE users ADD COLUMN warnings_count INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE users ADD COLUMN google_sub TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN email TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE users ADD COLUMN avatar_url TEXT NOT NULL DEFAULT ''",
         ):
             try:
                 conn.execute(alter_sql)
@@ -254,6 +257,7 @@ def init_db() -> None:
             "api_provider": "none",
             "api_key": "",
             "hf_token": "",
+            "google_client_id": "",
             "free_text_limit": "10",
             "free_image_limit": "2",
             "public_url": "",
@@ -264,6 +268,10 @@ def init_db() -> None:
             conn.execute(
                 "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v)
             )
+        env_gcid = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+        cur_gcid = conn.execute("SELECT value FROM settings WHERE key = 'google_client_id'").fetchone()
+        if env_gcid and (not cur_gcid or not cur_gcid["value"]):
+            conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('google_client_id', ?)", (env_gcid,))
         env_hf = os.environ.get("HF_TOKEN", "").strip()
         cur_hf = conn.execute("SELECT value FROM settings WHERE key = 'hf_token'").fetchone()
         if env_hf and (not cur_hf or not cur_hf["value"]):
@@ -1738,7 +1746,7 @@ class AIRequestHandler(BaseHTTPRequestHandler):
     def _send_cors_headers(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Session-Token")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Session-Token, X-Skip-IP-Reuse")
 
     def _send_json(self, status_code: int, payload: dict) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -1868,7 +1876,8 @@ class AIRequestHandler(BaseHTTPRequestHandler):
             with _db() as conn:
                 settings = get_settings(conn)
                 client_ip = self._client_ip()
-                current = user_by_token(conn, self._session_token(), client_ip=client_ip)
+                skip_ip = self.headers.get("X-Skip-IP-Reuse") == "1"
+                current = user_by_token(conn, self._session_token(), client_ip="" if skip_ip else client_ip)
                 if current and client_ip and current["last_ip"] != client_ip:
                     conn.execute("UPDATE users SET last_ip = ? WHERE id = ?", (client_ip, current["id"]))
                     conn.commit()
@@ -1903,7 +1912,11 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                 if current:
                     current_payload = {
                         "id": current["id"],
+                        "token": current["token"],
                         "username": current["username"],
+                        "email": current["email"] if "email" in current.keys() else "",
+                        "avatar_url": current["avatar_url"] if "avatar_url" in current.keys() else "",
+                        "google_linked": bool(current["google_sub"]) if "google_sub" in current.keys() else False,
                         "joined_at": current["joined_at"],
                         "is_admin": bool(current["is_admin"]),
                         "is_unlimited": bool(current["is_unlimited"]),
@@ -2043,6 +2056,7 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                         "admin_phone": ADMIN_TELEFON,
                         "public_url": settings.get("public_url", ""),
                         "site_banner": settings.get("site_banner", ""),
+                        "google_client_id": settings.get("google_client_id", ""),
                         "lan_url": f"http://{get_lan_ip()}:{ACTIVE_PORT}",
                         "models": list(MODELLAR.values()),
                         "limits": {
@@ -2258,6 +2272,123 @@ class AIRequestHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "Yo'l topilmadi"})
 
     def do_POST(self) -> None:
+        if self.path == "/api/auth/google":
+            data = self._read_json()
+            credential = (data.get("credential") or "").strip()
+            if not credential:
+                self._send_json(400, {"error": "Google token yuborilmadi."})
+                return
+            with _db() as conn:
+                settings = get_settings(conn)
+                expected_aud = (settings.get("google_client_id") or os.environ.get("GOOGLE_CLIENT_ID", "")).strip()
+                if not expected_aud:
+                    self._send_json(400, {"error": "Google Client ID Admin panelda sozlanmagan."})
+                    return
+
+                try:
+                    verify_url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(credential, safe="")
+                    req = urllib.request.Request(verify_url, headers={"User-Agent": "NOVASTRIKE-Auth"})
+                    with urllib.request.urlopen(req, timeout=12) as resp:
+                        info = json.loads(resp.read().decode("utf-8"))
+                except Exception as err:
+                    self._send_json(401, {"error": f"Google token tekshirilmadi: {err}"})
+                    return
+
+                if info.get("aud") != expected_aud:
+                    self._send_json(401, {"error": "Google Client ID mos kelmadi."})
+                    return
+                g_sub = str(info.get("sub") or "").strip()
+                g_email = str(info.get("email") or "").strip().lower()
+                g_name = str(info.get("name") or "").strip()[:32] or (g_email.split("@")[0][:32] if g_email else "Google User")
+                g_pic = str(info.get("picture") or "").strip()
+                email_ok = str(info.get("email_verified", "")).lower() in ("true", "1")
+                if not g_sub or not g_email or not email_ok:
+                    self._send_json(401, {"error": "Google hisobining emaili tasdiqlanmagan."})
+                    return
+
+                client_ip = self._client_ip()
+                existing = conn.execute(
+                    "SELECT * FROM users WHERE google_sub = ? OR (email != '' AND lower(email) = ?) LIMIT 1",
+                    (g_sub, g_email),
+                ).fetchone()
+
+                if existing is not None:
+                    if existing["is_banned"] and not existing["is_admin"]:
+                        self._send_json(
+                            403,
+                            {"banned": True, "error": f"Siz saytdan chiqarilgansiz (BAN). Admin Telegram: {ADMIN_TELEFON}."},
+                        )
+                        return
+                    conn.execute(
+                        "UPDATE users SET google_sub = ?, email = ?, avatar_url = ?, last_ip = ? WHERE id = ?",
+                        (g_sub, g_email, g_pic, client_ip, existing["id"]),
+                    )
+                    conn.commit()
+                    refreshed = refresh_daily_limits(
+                        conn, conn.execute("SELECT * FROM users WHERE id = ?", (existing["id"],)).fetchone()
+                    )
+                    self._send_json(
+                        200,
+                        {
+                            "ok": True,
+                            "token": refreshed["token"],
+                            "username": refreshed["username"],
+                            "email": refreshed["email"],
+                            "avatar_url": refreshed["avatar_url"],
+                            "is_new": False,
+                        },
+                    )
+                    return
+
+                # Agar mehmon foydalanuvchi o'z akkauntini Google ga ulayotgan bo'lsa
+                cur_tok = self._session_token()
+                cur_user = conn.execute("SELECT * FROM users WHERE token = ?", (cur_tok,)).fetchone() if cur_tok else None
+                if cur_user is not None and not (cur_user["google_sub"] or "").strip():
+                    new_uname = g_name if cur_user["username"] in ("Mehmon", "") else cur_user["username"]
+                    conn.execute(
+                        "UPDATE users SET google_sub = ?, email = ?, avatar_url = ?, username = ?, last_ip = ? WHERE id = ?",
+                        (g_sub, g_email, g_pic, new_uname, client_ip, cur_user["id"]),
+                    )
+                    conn.commit()
+                    self._send_json(
+                        200,
+                        {
+                            "ok": True,
+                            "token": cur_user["token"],
+                            "username": new_uname,
+                            "email": g_email,
+                            "avatar_url": g_pic,
+                            "is_new": False,
+                            "linked": True,
+                        },
+                    )
+                    return
+
+                token = secrets.token_urlsafe(24)
+                vaqt = hozirgi_vaqt()
+                bugun = bugungi_sana()
+                ref_code = generate_ref_code(conn)
+                conn.execute(
+                    """
+                    INSERT INTO users (token, username, joined_at, is_admin, is_unlimited, allowed_models, last_reset_date, last_ip, referral_code, referred_by, bonus_text, bonus_image, streak_days, last_streak_date, google_sub, email, avatar_url)
+                    VALUES (?, ?, ?, 0, 0, '["nova-free"]', ?, ?, ?, 0, 0, 0, 1, ?, ?, ?, ?)
+                    """,
+                    (token, g_name, vaqt, bugun, client_ip, ref_code, bugun, g_sub, g_email, g_pic),
+                )
+                conn.commit()
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "token": token,
+                    "username": g_name,
+                    "email": g_email,
+                    "avatar_url": g_pic,
+                    "is_new": True,
+                },
+            )
+            return
+
         if self.path == "/api/register":
             data = self._read_json()
             username = (data.get("username") or "").strip()[:32]
@@ -3400,6 +3531,12 @@ class AIRequestHandler(BaseHTTPRequestHandler):
                     conn.execute(
                         "INSERT OR REPLACE INTO settings (key, value) VALUES ('banned_words', ?)",
                         (bw_txt,),
+                    )
+                if "google_client_id" in data:
+                    gcid = str(data.get("google_client_id") or "").strip()[:300]
+                    conn.execute(
+                        "INSERT OR REPLACE INTO settings (key, value) VALUES ('google_client_id', ?)",
+                        (gcid,),
                     )
                 conn.commit()
                 updated = get_settings(conn)

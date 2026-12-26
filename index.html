@@ -17,6 +17,7 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico" />
   <link rel="shortcut icon" type="image/x-icon" href="favicon.ico" />
   <link rel="apple-touch-icon" href="novastrike_logo.jpg" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     /* Asosiy rang o'zgaruvchilari: Tungi (Obsidian), Yorug' (Daylight) va Neon (Cyber) */
     :root, html[data-theme="dark"] {
@@ -744,7 +745,13 @@
     <!-- Foydalanuvchi Profili (pastki qism) -->
     <div class="card">
       <div class="user-row">
-        <span class="user-name" id="me-name">Mehmon</span>
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <img id="me-avatar-img" src="" alt="" style="display:none; width:26px; height:26px; border-radius:50%; object-fit:cover; border:1px solid var(--border-strong); flex-shrink:0;" />
+          <div style="min-width:0;">
+            <div class="user-name" id="me-name" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Mehmon</div>
+            <div id="me-email" style="font-size:0.68rem; color:var(--cyan); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:none;"></div>
+          </div>
+        </div>
         <span class="limit-badge" id="user-plan-badge">Bepul</span>
       </div>
       <div class="limits-grid">
@@ -880,14 +887,22 @@
     </div>
   </div>
 
-  <!-- Kirish (Ism kiritish) modali -->
+  <!-- Kirish (Google / Ism kiritish) modali -->
   <div class="modal-backdrop" id="register-modal">
     <div class="modal" style="max-width: 430px;">
       <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
         <img class="nova-logo-img" src="novastrike_logo.jpg" alt="NOVASTRIKE" style="width:52px; height:52px; border-radius:14px; object-fit:cover; border:1px solid var(--border-strong); box-shadow:var(--accent-glow); flex-shrink:0;" />
         <h2 style="margin:0;">NOVASTRIKE AI ga xush kelibsiz!</h2>
       </div>
-      <p>Suhbatni boshlash uchun ismingiz yoki nikingizni kiriting.</p>
+      <p>Hisobingiz va suhbatlaringiz saqlanib qolishi uchun Google orqali kiring yoki ismingizni yozing.</p>
+      <div id="google-signin-wrap" style="margin:12px 0; display:none; flex-direction:column; align-items:center; gap:8px;">
+        <div id="google-signin-btn"></div>
+        <div style="width:100%; display:flex; align-items:center; gap:8px; color:var(--text-dim); font-size:0.74rem; margin-top:4px;">
+          <span style="flex:1; height:1px; background:var(--border);"></span>
+          <span>yoki ism bilan</span>
+          <span style="flex:1; height:1px; background:var(--border);"></span>
+        </div>
+      </div>
       <form id="register-form">
         <input class="field" id="reg-username" type="text" placeholder="Ismingiz yoki nikingiz (masalan: Azizbek)" maxlength="32" required />
         <button class="primary-btn" style="width: 100%;" type="submit">AI ga Kirish</button>
@@ -922,6 +937,7 @@
         </select>
         <input class="field" id="adm-apikey" type="password" placeholder="Gemini/OpenAI API kalitini kiriting (o'zgartirmaslik uchun bo'sh qoldiring)" />
         <input class="field" id="adm-hf-token" type="password" placeholder="Ixtiyoriy: Hugging Face token (hf_...) — Animagine XL 4.0 va Z-Image uchun" />
+        <input class="field" id="adm-google-client-id" type="text" placeholder="Google OAuth Client ID (....apps.googleusercontent.com) — Google orqali kirish uchun" />
         <input class="field" id="adm-banner" type="text" maxlength="300" placeholder="Sayt bo'ylab e'lon (bo'sh qoldirsangiz o'chadi)" />
         <input class="field" id="adm-banned-words" type="text" maxlength="1000" placeholder="Taqiqlangan so'zlar filtri (vergul bilan: so'z1, so'z2) — 2-martada avto-BAN" />
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -970,6 +986,16 @@
         <div class="card-head"><span>Ommaviy Silkani Saqlash (Admin)</span></div>
         <input class="field" id="set-public-url" type="url" placeholder="https://novastrike1.onrender.com" />
         <button class="primary-btn" id="save-public-url-btn" type="button">Silkani Saqlash</button>
+      </div>
+
+      <div class="card" style="margin-bottom: 12px;">
+        <div class="card-head">
+          <span>Google Akkaunt</span>
+          <span class="total-pill" id="settings-google-badge" style="background:var(--amber-soft); color:var(--amber);">Ulanmagan</span>
+        </div>
+        <div id="settings-google-info" style="font-size:0.79rem; color:var(--text-muted); margin-bottom:8px;">Hisobingizni Google akkauntga bog'lasangiz, boshqa qurilmadan ham o'z profilingizga kira olasiz.</div>
+        <div id="settings-google-btn-wrap" style="margin-bottom:8px;"></div>
+        <button class="tg-link" id="logout-btn" type="button" style="width:100%; padding:8px; color:var(--rose); border-color:var(--rose);">🚪 Akkauntdan chiqish / Boshqa hisobga kirish</button>
       </div>
 
       <div class="card" style="margin-bottom: 12px;">
@@ -1302,6 +1328,7 @@
     async function apiFetch(path, options = {}) {
       const headers = { ...(options.headers || {}) };
       if (sessionToken) headers["X-Session-Token"] = sessionToken;
+      if (!sessionToken && localStorage.getItem("novastrike_logged_out") === "1") headers["X-Skip-IP-Reuse"] = "1";
       if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
       const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
       const data = await res.json();
@@ -1315,6 +1342,54 @@
       return data;
     }
 
+    let googleInitClientId = "";
+    async function handleGoogleCredentialResponse(response) {
+      if (!response?.credential) return;
+      try {
+        const res = await apiFetch("/api/auth/google", {
+          method: "POST",
+          body: JSON.stringify({ credential: response.credential }),
+        });
+        sessionToken = res.token;
+        localStorage.setItem(TOKEN_KEY, sessionToken);
+        localStorage.removeItem("novastrike_logged_out");
+        await loadState(true);
+        if (settingsModal.classList.contains("open")) refreshSettingsModal();
+      } catch (err) {
+        if (err.data?.banned) {
+          document.getElementById("register-modal").classList.remove("open");
+          document.getElementById("banned-screen").classList.add("open");
+          return;
+        }
+        alert(err.message);
+      }
+    }
+
+    function renderGoogleButtons() {
+      const cid = (appState?.google_client_id || "").trim();
+      const wrap = document.getElementById("google-signin-wrap");
+      const btnBox = document.getElementById("google-signin-btn");
+      const setBtnBox = document.getElementById("settings-google-btn-wrap");
+      if (!cid) {
+        if (wrap) wrap.style.display = "none";
+        return;
+      }
+      if (wrap) wrap.style.display = "flex";
+      if (!window.google?.accounts?.id) return;
+      if (googleInitClientId !== cid) {
+        google.accounts.id.initialize({ client_id: cid, callback: handleGoogleCredentialResponse });
+        googleInitClientId = cid;
+      }
+      if (btnBox && !btnBox.dataset.rendered) {
+        google.accounts.id.renderButton(btnBox, { theme: "filled_black", size: "large", shape: "pill", width: 290, text: "continue_with" });
+        btnBox.dataset.rendered = "1";
+      }
+      if (setBtnBox && !appState?.current_user?.google_linked && !setBtnBox.dataset.rendered) {
+        google.accounts.id.renderButton(setBtnBox, { theme: "outline", size: "medium", shape: "pill", width: 260, text: "continue_with" });
+        setBtnBox.dataset.rendered = "1";
+      }
+    }
+
     function renderState() {
       if (!appState) return;
       document.getElementById("server-dot").classList.add("online");
@@ -1324,6 +1399,8 @@
       const bannerTxt = (appState.site_banner || "").trim();
       bannerEl.textContent = bannerTxt ? `📢 ${bannerTxt}` : "";
       bannerEl.classList.toggle("visible", Boolean(bannerTxt));
+
+      renderGoogleButtons();
 
       const me = appState.current_user;
       if (!me) { document.getElementById("register-modal").classList.add("open"); return; }
@@ -1339,6 +1416,12 @@
 
       document.getElementById("ban-banner").classList.toggle("visible", isBanned);
       document.getElementById("me-name").textContent = me.username;
+      const emailEl = document.getElementById("me-email");
+      if (me.email) { emailEl.textContent = me.email; emailEl.style.display = "block"; }
+      else { emailEl.style.display = "none"; }
+      const avEl = document.getElementById("me-avatar-img");
+      if (me.avatar_url) { avEl.src = me.avatar_url; avEl.style.display = "block"; }
+      else { avEl.style.display = "none"; }
 
       const planBadge = document.getElementById("user-plan-badge");
       if (me.is_banned && !me.is_admin) { planBadge.textContent = "🚫 BAN"; planBadge.className = "limit-badge"; }
@@ -1519,6 +1602,7 @@
         const res = await apiFetch("/api/register", { method: "POST", body: JSON.stringify({ username }) });
         sessionToken = res.token;
         localStorage.setItem(TOKEN_KEY, sessionToken);
+        localStorage.removeItem("novastrike_logged_out");
         await loadState(true);
       } catch (err) {
         if (err.data?.banned) {
@@ -1897,6 +1981,7 @@
       admProviderSelect.value = appState.api_provider || "none";
       admApiKeyInput.placeholder = appState.api_configured ? "API kalit saqlangan (almashtirish uchun kiriting)" : "Gemini yoki OpenAI API kalitini kiriting";
       document.getElementById("adm-hf-token").placeholder = appState.hf_configured ? "Hugging Face token saqlangan" : "Ixtiyoriy: Hugging Face token (hf_...)";
+      document.getElementById("adm-google-client-id").value = appState.google_client_id || "";
       document.getElementById("adm-text-limit").value = appState.limits.free_text_limit;
       document.getElementById("adm-img-limit").value = appState.limits.free_image_limit;
       document.getElementById("adm-banner").value = appState.site_banner || "";
@@ -1913,6 +1998,7 @@
           body: JSON.stringify({
             api_provider: admProviderSelect.value, api_key: admApiKeyInput.value,
             hf_token: document.getElementById("adm-hf-token").value,
+            google_client_id: document.getElementById("adm-google-client-id").value.trim(),
             free_text_limit: Number(document.getElementById("adm-text-limit").value),
             free_image_limit: Number(document.getElementById("adm-img-limit").value),
             site_banner: document.getElementById("adm-banner").value,
@@ -1953,7 +2039,36 @@
       if (isAdmin) document.getElementById("set-public-url").value = appState?.public_url || "";
       document.getElementById("set-username").value = appState?.current_user?.username || "";
       document.getElementById("set-custom-inst").value = appState?.current_user?.custom_instructions || "";
+      const gBadge = document.getElementById("settings-google-badge");
+      const gInfo = document.getElementById("settings-google-info");
+      const gWrap = document.getElementById("settings-google-btn-wrap");
+      if (appState?.current_user?.google_linked) {
+        gBadge.textContent = "Ulangan ✓";
+        gBadge.style.background = "var(--emerald-soft)"; gBadge.style.color = "var(--emerald)";
+        gInfo.textContent = `Google akkaunt ulangan: ${appState.current_user.email || appState.current_user.username}`;
+        gWrap.style.display = "none";
+      } else {
+        gBadge.textContent = "Ulanmagan";
+        gBadge.style.background = "var(--amber-soft)"; gBadge.style.color = "var(--amber)";
+        gInfo.textContent = appState?.google_client_id
+          ? "Quyidagi tugma orqali joriy hisobingizni Google akkauntga bog'lashingiz mumkin:"
+          : "Google bilan kirishni yoqish uchun Admin panelga Google Client ID kiritilishi kerak.";
+        gWrap.style.display = appState?.google_client_id ? "block" : "none";
+        renderGoogleButtons();
+      }
     }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      if (!confirm("Joriy hisobdan chiqib, boshqa hisob bilan kirasizmi?")) return;
+      sessionToken = "";
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.setItem("novastrike_logged_out", "1");
+      settingsModal.classList.remove("open");
+      startNewChat();
+      appState.current_user = null;
+      document.getElementById("register-modal").classList.add("open");
+      renderGoogleButtons();
+    });
 
     // Mobil menyu
     const sidebarEl = document.getElementById("sidebar");
